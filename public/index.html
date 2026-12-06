@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Canary: live tracker of Bitcoin's exposed-key coins</title>
+<style>
+  :root {
+    --bg:#0b0c0e; --panel:#121418; --panel2:#171a1f; --line:#23262c; --text:#e8e8ea; --dim:#8b8f98;
+    --canary:#ffd43b; --canary-ink:#1a1500; --green:#5fd38d; --red:#ff6b6b;
+    --top:56px; --ticker:32px; --status:32px; --tabbar:60px;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  body { overflow-x:hidden; }
+  a { color:var(--canary); text-decoration:none; }
+  button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--canary); outline-offset:2px; border-radius:6px; }
+  .num { font-variant-numeric:tabular-nums; }
+  .dim { color:var(--dim); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ---------- top bar (sticky) ---------- */
+  .top { position:sticky; top:0; z-index:20; height:var(--top); display:flex; align-items:center; gap:20px; padding:0 20px; background:var(--bg); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:9px; font-weight:800; font-size:16px; white-space:nowrap; color:var(--text); }
+  .bird { width:28px; height:28px; border-radius:50%; background:var(--canary); display:grid; place-items:center; font-size:16px; flex:none; }
+  .nav { display:flex; gap:2px; }
+  .nav button { background:none; border:0; padding:8px 12px; border-radius:8px; color:var(--dim); cursor:pointer; font-weight:500; }
+  .nav button:hover { color:var(--text); background:var(--panel); }
+  .nav button[aria-current="page"] { color:var(--canary); }
+  .top-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .search { position:relative; }
+  .search svg { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--dim); pointer-events:none; }
+  .search input { width:280px; height:36px; padding:0 12px 0 32px; border-radius:99px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }
+  .search input::placeholder { color:var(--dim); }
+  .btn-main { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:99px; border:0; background:var(--canary); color:var(--canary-ink); font-weight:700; cursor:pointer; white-space:nowrap; }
+  .btn-main:hover { filter:brightness(1.08); }
+  .pill { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:13px; white-space:nowrap; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
+  .dot.live { background:var(--green); animation:pulse 1.8s infinite; }
+  .dot.busy { background:var(--canary); }
+  .dot.down { background:var(--red); }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(95,211,141,.55); } 70% { box-shadow:0 0 0 7px rgba(95,211,141,0); } 100% { box-shadow:0 0 0 0 rgba(95,211,141,0); } }
+
+  /* ---------- ticker strip ---------- */
+  .ticker { height:var(--ticker); display:flex; align-items:center; gap:22px; padding:0 20px; border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; font-size:13px; }
+  .ticker .lbl { color:var(--dim); flex:none; }
+  #ticker-items { display:flex; gap:22px; min-width:0; }
+  .ticker span b { color:var(--canary); font-weight:600; }
+
+  /* ---------- page ---------- */
+  main { padding:16px 20px 0; }
+  .view[hidden] { display:none !important; }
+  .banner { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:10px; margin-bottom:12px; border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
+  .banner.warn { border-color:rgba(255,212,59,.35); background:rgba(255,212,59,.07); color:#ffe9a3; }
+  .banner button { margin-left:auto; height:32px; padding:0 12px; border-radius:8px; border:1px solid currentColor; background:none; cursor:pointer; }
+
+  /* moves view fills the screen; panels scroll inside, like a trading terminal */
+  #view-moves { display:flex; flex-direction:column; gap:12px; height:calc(100vh - var(--top) - var(--ticker) - var(--status) - 16px); min-height:560px; }
+  .stats-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .stats-head h1 { font-size:15px; margin:0; font-weight:600; }
+  .range { display:flex; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:2px; }
+  .range button { height:30px; min-width:44px; padding:0 10px; border:0; background:none; border-radius:7px; color:var(--dim); cursor:pointer; font-weight:600; font-size:13px; }
+  .range button[aria-pressed="true"] { background:var(--panel2); color:var(--canary); }
+  .stats { display:grid; grid-template-columns:1.1fr 1.6fr 1.1fr; gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:0; }
+  .card .k { color:var(--dim); font-size:12px; }
+  .big { font-size:34px; font-weight:800; color:var(--canary); line-height:1.1; margin:2px 0 2px; }
+  .mini-bars { display:flex; align-items:flex-end; gap:5px; height:64px; margin-top:8px; }
+  .mini-bars div { flex:1; background:var(--canary); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+  .mini-bars div span { position:absolute; bottom:-17px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--dim); white-space:nowrap; }
+  .chart-card { padding-bottom:24px; }
+  .kv { display:grid; grid-template-columns:1fr auto; gap:5px 12px; margin-top:4px; font-size:13px; }
+  .kv dt { color:var(--dim); }
+  .kv dd { margin:0; text-align:right; font-weight:600; }
+  .note { font-size:12.5px; color:var(--dim); margin:-2px 0 0; }
+  .note b { color:var(--text); font-weight:600; }
+
+  .split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .panel-head { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .panel-head h2 { font-size:14px; margin:0 6px 0 2px; font-weight:600; }
+  .chips { display:flex; gap:6px; }
+  .chip { height:30px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; }
+  .chip[aria-pressed="true"] { color:var(--text); border-color:var(--dim); background:var(--panel2); }
+  .btn-ghost { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; margin-left:auto; }
+  .btn-ghost:hover { color:var(--text); }
+  .scroll { overflow:auto; min-height:0; flex:1; }
+  .m-search { display:none; }
+
+  table { width:100%; border-collapse:collapse; }
+  thead th { position:sticky; top:0; background:var(--panel); z-index:1; text-align:left; font-weight:500; color:var(--dim); font-size:12px; padding:0 12px; height:34px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th button { background:none; border:0; padding:6px 0; color:inherit; cursor:pointer; font-size:12px; }
+  th button[data-dir]::after { content:attr(data-dir); margin-left:4px; color:var(--canary); }
+  tbody td { padding:0 12px; height:40px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tbody tr:hover td { background:var(--panel2); }
+  td.amt { font-weight:700; }
+  .tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .tag.vault { color:var(--green); border-color:rgba(95,211,141,.35); }
+  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; }
+  .row-link { display:inline-flex; align-items:center; min-height:32px; }
+
+  .feed { list-style:none; margin:0; padding:0; }
+  .feed li { padding:12px 14px; border-bottom:1px solid var(--line); }
+  .feed .t1 { display:flex; justify-content:space-between; gap:8px; font-weight:700; }
+  .feed .t1 b { color:var(--canary); }
+  .feed .t2 { color:var(--dim); font-size:12.5px; margin-top:2px; }
+  .feed .t3 { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:12.5px; }
+
+  .empty { padding:40px 16px; text-align:center; color:var(--dim); }
+  .empty .ico { font-size:28px; margin-bottom:6px; }
+  .empty button { margin-top:10px; height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); cursor:pointer; }
+
+  /* skeletons: same layout, grey blocks */
+  .sk { display:inline-block; height:12px; border-radius:6px; background:linear-gradient(90deg, #1b1e23 0%, #252930 50%, #1b1e23 100%); background-size:200% 100%; animation:shine 1.3s infinite linear; vertical-align:middle; }
+  @keyframes shine { from { background-position:200% 0; } to { background-position:-200% 0; } }
+
+  /* other views */
+  .page { max-width:1200px; padding-bottom:60px; }
+  .page h1 { font-size:18px; margin:4px 0 14px; }
+  .page .panel { margin-bottom:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .bars-big { display:flex; align-items:flex-end; gap:8px; height:220px; padding:26px 6px 22px; }
+  .bars-big div { flex:1; background:var(--canary); border-radius:4px 4px 0 0; min-height:2px; position:relative; }
+  .bars-big b { position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:11px; white-space:nowrap; }
+  .bars-big span { position:absolute; bottom:-19px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--dim); white-space:nowrap; }
+  .hbar { display:grid; grid-template-columns:90px 1fr 90px; align-items:center; gap:10px; padding:8px 14px; font-size:13px; }
+  .hbar .track { height:10px; background:var(--panel2); border-radius:99px; overflow:hidden; }
+  .hbar .fill { height:100%; background:var(--canary); }
+  .hbar .v { text-align:right; font-weight:600; }
+  .about { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:12px; }
+  .about .card b { display:block; margin-bottom:6px; font-size:14px; }
+  .about .card p { margin:0; color:var(--dim); }
+
+  /* ---------- bottom status bar (sticky) ---------- */
+  .status { position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--status); display:flex; align-items:center; gap:14px; padding:0 20px; background:var(--bg); border-top:1px solid var(--line); font-size:12px; color:var(--dim); }
+  .progress { width:140px; height:6px; background:var(--panel2); border-radius:99px; overflow:hidden; }
+  .progress i { display:block; height:100%; background:var(--canary); width:0; }
+  .status .right { margin-left:auto; }
+  .tabbar { display:none; }
+
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:22px; max-width:380px; width:calc(100% - 32px); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  dialog h2 { margin:0 0 8px; font-size:17px; }
+  dialog p { color:var(--dim); margin:0 0 16px; }
+  dialog .row { display:flex; gap:8px; justify-content:flex-end; }
+
+  /* ---------- tablet ---------- */
+  @media (max-width:1099px) {
+    .split { grid-template-columns:1fr; }
+    #feed-panel { display:none; }
+    .search input { width:200px; }
+    .top .pill { display:none; } /* status still shows in the bottom bar */
+    .stats { grid-template-columns:1fr 1fr; }
+    .chart-card { display:none; }
+  }
+  @media (max-width:899px) {
+    .top .search { display:none; }
+    .m-search { display:block; flex:1 1 220px; }
+    .m-search input { width:100%; height:36px; border-radius:99px; border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:0 12px; font:inherit; }
+    .top { gap:12px; }
+  }
+
+  /* ---------- phone ---------- */
+  @media (max-width:767px) {
+    :root { --top:60px; }
+    .top { gap:10px; padding:0 14px; }
+    .nav, .search, .top .pill { display:none; }
+    .btn-main { height:44px; padding:0 16px; }
+    .brand { min-height:44px; font-size:15px; }
+    .banner.warn { display:none; } /* the status line under the title already says it's catching up */
+    .stats .card:last-child { display:none; } /* full breakdown lives on the Stats tab */
+    #btc-vault-m { display:inline !important; }
+    .note { font-size:12px; }
+    #csv { display:none; }
+    .ticker { padding:0 14px; }
+    main { padding:12px 14px 0; }
+    #view-moves { height:auto; min-height:0; }
+    .stats-head h1 { font-size:14px; }
+    .range button { height:44px; }
+    .stats-head { align-items:flex-start; }
+    .stats { grid-template-columns:1fr; gap:10px; }
+    .big { font-size:30px; }
+    .kv { grid-template-columns:1fr auto 1fr auto; }
+    .split { display:block; }
+    .panel { overflow:visible; }
+    .panel-head { padding:10px; }
+    .chip, .btn-ghost { height:44px; }
+    .m-search { display:block; width:100%; }
+    .m-search input { width:100%; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:0 12px; font:inherit; }
+    /* table rows become two-line rows */
+    thead { display:none; }
+    /* each move is a two-line row; the whole row is the tap target (opens the transaction) */
+    tbody tr { position:relative; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:4px 10px; padding:11px 12px; border-bottom:1px solid var(--line); min-height:64px; }
+    tbody td { height:auto; padding:0; border:0; }
+    tbody tr:hover td { background:none; }
+    td.c-amt { order:1; grid-column:1 / 3; font-size:15px; }
+    td.c-when { order:2; color:var(--dim); font-size:12.5px; text-align:right; }
+    td.c-mined { order:3; font-size:12.5px; color:var(--dim); }
+    td.c-mined .tag { display:none; }
+    td.c-to { order:4; }
+    td.c-tx { order:5; font-size:12px; }
+    td.c-wallet { display:none; }
+    .row-link::after { content:""; position:absolute; inset:0; }
+    .row-link { min-height:0; }
+    .page .wallet-table td.c-wallet { display:block; order:0; grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; }
+    .page .wallet-table td.c-wallet .row-link::after { content:none; }
+    .page .wallet-table td.c-wallet .row-link { position:relative; z-index:2; min-height:44px; }
+    .grid2 { grid-template-columns:1fr; }
+    .hbar { grid-template-columns:70px 1fr 70px; }
+    .status { display:none; }
+    .tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--tabbar); background:var(--bg); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+    .tabbar button { background:none; border:0; color:var(--dim); font-size:12px; font-weight:600; min-height:44px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+    .tabbar button[aria-current="page"] { color:var(--canary); }
+    .tabbar svg { width:20px; height:20px; }
+    body { padding-bottom:calc(var(--tabbar) + 8px); }
+    .m-status { display:flex !important; }
+  }
+  .m-status { display:none; align-items:center; gap:7px; font-size:12px; color:var(--dim); margin-top:2px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#moves" aria-label="Quantum Canary home"><span class="bird" aria-hidden="true">🐤</span><span>Quantum <span class="name-long">Canary</span></span></a>
+  <nav class="nav" aria-label="Main">
+    <button data-view="moves">Moves</button>
+    <button data-view="wallets">Wallets</button>
+    <button data-view="stats">Stats</button>
+    <button data-view="about">About</button>
+  </nav>
+  <div class="top-right">
+    <label class="search">
+      <span class="sr">Search address or transaction</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search address or transaction" autocomplete="off">
+    </label>
+    <button class="btn-main" id="alerts-btn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+      Get alerts
+    </button>
+    <span class="pill" id="pill"><span class="dot" id="dot"></span><span id="pill-text">Connecting…</span></span>
+  </div>
+</header>
+
+<div class="ticker" aria-label="Latest moves"><span class="lbl">Latest</span><span id="ticker-items"><span class="sk" style="width:180px"></span></span></div>
+
+<main>
+  <div id="banners"></div>
+
+  <!-- ===== MOVES ===== -->
+  <section class="view" id="view-moves" aria-labelledby="moves-title">
+    <div class="stats-head">
+      <div>
+        <h1 id="moves-title">Exposed-key Bitcoin on the move</h1>
+        <div class="m-status"><span class="dot" id="m-dot"></span><span id="m-status-text">Connecting…</span></div>
+      </div>
+      <div class="range" role="group" aria-label="Time range">
+        <button data-range="1" aria-pressed="false">24h</button>
+        <button data-range="7" aria-pressed="false">7d</button>
+        <button data-range="30" aria-pressed="false">30d</button>
+        <button data-range="all" aria-pressed="true">All</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card">
+        <div class="k" id="total-label">Moved since Dec 3, 2026</div>
+        <div class="big num" id="total"><span class="sk" style="width:160px;height:30px"></span></div>
+        <div class="dim num" id="total-sub"><span class="sk" style="width:190px"></span></div>
+      </div>
+      <div class="card chart-card">
+        <div class="k">BTC moved per day (UTC)</div>
+        <div class="mini-bars" id="mini-bars"></div>
+      </div>
+      <div class="card">
+        <dl class="kv" id="kv">
+          <dt>Last 24 hours</dt><dd><span class="sk" style="width:60px"></span></dd>
+          <dt>Into vaults</dt><dd><span class="sk" style="width:40px"></span></dd>
+          <dt>Mining rewards</dt><dd><span class="sk" style="width:40px"></span></dd>
+          <dt>Last chirp</dt><dd><span class="sk" style="width:50px"></span></dd>
+        </dl>
+      </div>
+    </div>
+    <p class="note"><b>A move isn't a hack.</b> Most coins so far went into multisig vaults, which looks like owners upgrading their security.</p>
+
+    <div class="split">
+      <section class="panel" aria-labelledby="table-title">
+        <div class="panel-head">
+          <h2 id="table-title">Every move</h2>
+          <div class="chips" role="group" aria-label="Where the coins went">
+            <button class="chip" data-dest="all" aria-pressed="true">All</button>
+            <button class="chip" data-dest="vault" aria-pressed="false">Into vaults</button>
+            <button class="chip" data-dest="other" aria-pressed="false">Elsewhere</button>
+          </div>
+          <button class="btn-ghost" id="csv" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+            Export CSV
+          </button>
+          <label class="m-search"><span class="sr">Search address or transaction</span><input id="q-m" type="search" placeholder="Search address or transaction" autocomplete="off"></label>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th scope="col"><button data-sort="time">When</button></th>
+              <th scope="col"><button data-sort="btc">Amount</button></th>
+              <th scope="col"><button data-sort="mined">First mined</button></th>
+              <th scope="col">Wallet</th>
+              <th scope="col">Went to</th>
+              <th scope="col">Transaction</th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="panel" id="feed-panel" aria-labelledby="feed-title">
+        <div class="panel-head"><h2 id="feed-title">Live chirps</h2><span class="dot live" id="feed-dot" aria-hidden="true"></span></div>
+        <div class="scroll"><ul class="feed" id="feed"></ul></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ===== WALLETS ===== -->
+  <section class="view page" id="view-wallets" hidden aria-labelledby="wallets-title">
+    <h1 id="wallets-title">Woken wallets</h1>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Every early wallet that has moved since Dec 3</h2>
+        <button class="btn-ghost" id="csv-w" type="button">Export CSV</button>
+      </div>
+      <table class="wallet-table">
+        <thead><tr>
+          <th scope="col">Wallet</th><th scope="col">First mined</th><th scope="col">BTC</th><th scope="col">Woke up</th><th scope="col">Went to</th><th scope="col">Transaction</th>
+        </tr></thead>
+        <tbody id="wallet-rows"></tbody>
+      </table>
+    </section>
+    <p class="note">Only wallets that have moved are listed. The full list of sleeping early wallets is coming later.</p>
+  </section>
+
+  <!-- ===== STATS ===== -->
+  <section class="view page" id="view-stats" hidden aria-labelledby="stats-title">
+    <h1 id="stats-title">Stats</h1>
+    <section class="panel"><div class="panel-head"><h2>BTC moved per day (UTC)</h2></div><div class="bars-big" id="big-bars"></div></section>
+    <div class="grid2">
+      <section class="panel"><div class="panel-head"><h2>By year first mined</h2></div><div id="by-year"></div></section>
+      <section class="panel"><div class="panel-head"><h2>Where it went</h2></div><div id="by-dest"></div></section>
+    </div>
+  </section>
+
+  <!-- ===== ABOUT ===== -->
+  <section class="view page" id="view-about" hidden aria-labelledby="about-title">
+    <h1 id="about-title">What am I looking at?</h1>
+    <div class="about">
+      <div class="card"><b>Exposed-key coins</b><p>Bitcoin's earliest coins (mostly 2009–2010 mining rewards) were stored in a way that writes the owner's public key on the blockchain. A big enough quantum computer could, in theory, use that key to take them.</p></div>
+      <div class="card"><b>Why "canary"</b><p>Miners took canaries underground because the bird reacted to danger first. If quantum attacks ever start, these old coins would likely be the first to move. This site watches them.</p></div>
+      <div class="card"><b>A move is not a hack</b><p>Most moves so far go into multisig vaults, which looks like owners upgrading security. We show what happened on-chain, not who did it or why.</p></div>
+      <div class="card"><b>How we count</b><p>Every new Bitcoin block is read straight from the chain (via mempool.space). We count exposed-key (P2PK) coins created before block 250,000 (Aug 2013) that get spent. Counting starts Dec 3, 2026.</p></div>
+    </div>
+    <p class="note" style="margin-top:16px">Not financial advice.</p>
+  </section>
+</main>
+
+<footer class="status" aria-label="Data status">
+  <span class="dot" id="s-dot"></span><span id="s-text">Connecting…</span>
+  <span class="progress" id="s-progress" hidden><i id="s-bar"></i></span>
+  <span class="right">Data: Bitcoin blockchain via mempool.space</span>
+</footer>
+
+<nav class="tabbar" aria-label="Main">
+  <button data-view="moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 9 12l4 3 7-9"/></svg>Moves</button>
+  <button data-view="wallets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/></svg>Wallets</button>
+  <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V11m7 9V5m7 15v-7"/></svg>Stats</button>
+  <button data-view="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.01"/></svg>About</button>
+</nav>
+
+<dialog id="alerts-dialog" aria-labelledby="alerts-title">
+  <h2 id="alerts-title">🔔 Alerts are almost ready</h2>
+  <p>The canary's Telegram channel is launching soon. Every time an early exposed-key coin moves, it posts within minutes. Check back shortly.</p>
+  <div class="row"><button class="btn-main" id="alerts-close" type="button">Got it</button></div>
+</dialog>
+
+<script>
+// ---------- helpers ----------
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 3600 ? Math.round(s / 60) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
+const minedLabel = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+const when = (t) => new Date(t * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const isVault = (m) => m.sentTo.length === 1 && m.sentTo[0] === "v0_p2wsh";
+const placeTag = (m) => isVault(m) ? '<span class="tag vault">Vault</span>' : `<span class="tag">${esc(m.sentTo.map((t) => t.replace(/^v\d_/, "")).join(", "))}</span>`;
+const short = (s) => s.slice(0, 6) + "…" + s.slice(-4);
+const txLink = (txid) => `<a class="row-link mono" href="https://mempool.space/tx/${esc(txid)}" target="_blank" rel="noopener">${short(txid)} ↗</a>`;
+
+// ---------- state ----------
+const demo = new URLSearchParams(location.search).get("demo"); // for testing: loading | empty | error | catchup | alerts-on
+let data = null;
+let failed = false;
+const ui = { view: "moves", range: "all", dest: "all", sort: "time", dir: -1, q: "" };
+
+// ---------- views / tabs ----------
+function showView(v) {
+  ui.view = v;
+  for (const el of document.querySelectorAll(".view")) el.hidden = el.id !== "view-" + v;
+  for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-current", b.dataset.view === v ? "page" : "false");
+  if (location.hash !== "#" + v) history.replaceState(null, "", location.pathname + location.search + "#" + v);
+  window.scrollTo(0, 0);
+  render();
+}
+for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => showView(b.dataset.view));
+const VIEWS = ["moves", "wallets", "stats", "about"];
+const viewFromHash = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "moves");
+window.addEventListener("hashchange", () => showView(viewFromHash()));
+
+for (const b of document.querySelectorAll("[data-range]")) b.addEventListener("click", () => {
+  ui.range = b.dataset.range;
+  for (const x of document.querySelectorAll("[data-range]")) x.setAttribute("aria-pressed", x === b);
+  render();
+});
+for (const b of document.querySelectorAll("[data-dest]")) b.addEventListener("click", () => {
+  ui.dest = b.dataset.dest;
+  for (const x of document.querySelectorAll("[data-dest]")) x.setAttribute("aria-pressed", x === b);
+  render();
+});
+for (const b of document.querySelectorAll("[data-sort]")) b.addEventListener("click", () => {
+  if (ui.sort === b.dataset.sort) ui.dir *= -1; else { ui.sort = b.dataset.sort; ui.dir = -1; }
+  render();
+});
+for (const id of ["q", "q-m"]) $(id).addEventListener("input", (e) => {
+  ui.q = e.target.value.trim().toLowerCase();
+  $("q").value = $("q-m").value = e.target.value;
+  if (ui.q && ui.view !== "moves" && ui.view !== "wallets") showView("moves");
+  render();
+});
+
+// ---------- the main action ----------
+$("alerts-btn").addEventListener("click", () => {
+  if (data && data.alertsUrl) window.open(data.alertsUrl, "_blank", "noopener");
+  else $("alerts-dialog").showModal();
+});
+$("alerts-close").addEventListener("click", () => $("alerts-dialog").close());
+
+// ---------- filtering ----------
+function inRange(m) {
+  if (ui.range === "all") return true;
+  return m.blockTime > Date.now() / 1000 - Number(ui.range) * 86400;
+}
+function matches(m) {
+  if (!ui.q) return true;
+  return m.txid.includes(ui.q) || (m.wallets || []).some((w) => w.address.toLowerCase().includes(ui.q));
+}
+function visibleMoves() {
+  if (!data) return [];
+  let list = data.moves.filter((m) => inRange(m) && matches(m));
+  if (ui.dest === "vault") list = list.filter(isVault);
+  if (ui.dest === "other") list = list.filter((m) => !isVault(m));
+  const key = { time: (m) => m.blockTime, btc: (m) => m.btc, mined: (m) => m.oldestTime }[ui.sort];
+  return list.sort((a, b) => (key(a) - key(b)) * ui.dir || (b.blockTime - a.blockTime));
+}
+
+// ---------- rendering ----------
+function skeletonRows(n) {
+  return Array.from({ length: n }, () => `<tr>
+    <td class="c-when"><span class="sk" style="width:90px"></span></td><td class="c-amt"><span class="sk" style="width:60px"></span></td>
+    <td class="c-mined"><span class="sk" style="width:110px"></span></td><td class="c-wallet"><span class="sk" style="width:120px"></span></td>
+    <td class="c-to"><span class="sk" style="width:46px"></span></td><td class="c-tx"><span class="sk" style="width:100px"></span></td></tr>`).join("");
+}
+function skeletonFeed(n) {
+  return Array.from({ length: n }, () => `<li><div class="t1"><span class="sk" style="width:120px"></span><span class="sk" style="width:40px"></span></div><div class="t2"><span class="sk" style="width:170px"></span></div></li>`).join("");
+}
+
+function renderStatus() {
+  let cls = "dot", text = "Connecting…", pct = null;
+  if (failed) { cls += " down"; text = "Offline"; }
+  else if (data) {
+    if (data.error) { cls += " down"; text = "Data source down"; }
+    else if (data.staleMinutes) { cls += " down"; text = "Data delayed"; }
+    else if (data.status === "live") { cls += " live"; text = `Live · block ${fmt(data.tip || data.scannedTo, 0)}`; }
+    else {
+      cls += " busy";
+      const span = Math.max(1, (data.tip || data.scannedTo) - data.startHeight);
+      pct = Math.min(100, Math.round(((data.scannedTo - data.startHeight + 1) / span) * 100));
+      text = `Catching up · ${pct}%`;
+    }
+  }
+  for (const id of ["dot", "s-dot", "m-dot", "feed-dot"]) $(id).className = cls;
+  $("pill-text").textContent = $("m-status-text").textContent = text;
+  $("s-text").textContent = text + (data && data.status === "live" ? ` · updated ${ago(data.updatedAt || Date.now() / 1000)}` : "");
+  $("s-progress").hidden = pct === null;
+  if (pct !== null) $("s-bar").style.width = pct + "%";
+}
+
+function renderBanners() {
+  const b = [];
+  if (failed) b.push(`<div class="banner" role="alert">Can't reach the Canary server. Showing the last data we had and retrying every 15 seconds.<button id="retry">Retry now</button></div>`);
+  else if (data && data.error) b.push(`<div class="banner" role="alert">The Bitcoin data source isn't answering right now. Showing saved moves; the canary retries every few minutes.</div>`);
+  else if (data && data.staleMinutes) b.push(`<div class="banner" role="alert">The last update was ${data.staleMinutes} minutes ago, so the newest moves may be missing. Showing saved moves.</div>`);
+  else if (data && data.status !== "live") b.push(`<div class="banner warn" role="status">Still reading blocks since Dec 3. Totals will keep rising until it catches up.</div>`);
+  $("banners").innerHTML = b.join("");
+  if ($("retry")) $("retry").onclick = refresh;
+}
+
+function renderMoves() {
+  if (!data) {
+    $("rows").innerHTML = skeletonRows(14);
+    $("feed").innerHTML = skeletonFeed(7);
+    $("mini-bars").innerHTML = Array.from({ length: 6 }, () => '<div style="height:30%;background:#1f2228"></div>').join("");
+    return;
+  }
+  const ranged = data.moves.filter(inRange);
+  const btc = ranged.reduce((s, m) => s + m.btc, 0);
+  const coins = ranged.reduce((s, m) => s + m.coins, 0);
+  const vault = ranged.filter(isVault).reduce((s, m) => s + m.btc, 0);
+  const rewards = ranged.reduce((s, m) => s + m.miningRewards, 0);
+  const label = { all: "Moved since Dec 3, 2026", 1: "Moved in the last 24 hours", 7: "Moved in the last 7 days", 30: "Moved in the last 30 days" }[ui.range];
+  $("total-label").textContent = label;
+  $("total").textContent = fmt(btc, 0) + " BTC";
+  $("total-sub").innerHTML = `${coins.toLocaleString()} coins · ${fmt(btc / 21e6 * 100, 3)}% of all bitcoin<span id="btc-vault-m" style="display:none"> · ${btc ? Math.round(vault / btc * 100) : 0}% into vaults</span>`;
+  const day = data.moves.filter((m) => m.blockTime > Date.now() / 1000 - 86400).reduce((s, m) => s + m.btc, 0);
+  $("kv").innerHTML = `
+    <dt>Last 24 hours</dt><dd class="num">${fmt(day, 0)} BTC</dd>
+    <dt>Into vaults</dt><dd class="num">${btc ? Math.round(vault / btc * 100) + "%" : "–"}</dd>
+    <dt>Mining rewards</dt><dd class="num">${coins ? Math.round(rewards / coins * 100) + "%" : "–"}</dd>
+    <dt>Last chirp</dt><dd>${data.lastMoveTime ? ago(data.lastMoveTime) : "None yet"}</dd>`;
+  $("mini-bars").innerHTML = dayBars(6).map((d) => `<div style="height:${d.pct}%" title="${d.label}: ${fmt(d.v, 0)} BTC"><span>${d.label}</span></div>`).join("");
+
+  const list = visibleMoves();
+  for (const b of document.querySelectorAll("[data-sort]")) {
+    if (b.dataset.sort === ui.sort) b.dataset.dir = ui.dir < 0 ? "↓" : "↑"; else delete b.dataset.dir;
+    b.closest("th").setAttribute("aria-sort", b.dataset.sort === ui.sort ? (ui.dir < 0 ? "descending" : "ascending") : "none");
+  }
+  if (!list.length) {
+    const why = ui.q ? "No moves match that search." : data.moves.length ? "No moves in this time range." : "No old coins have moved yet. The canary is listening.";
+    const fix = ui.q ? '<button id="clear-q">Clear search</button>' : data.moves.length ? '<button id="show-all">Show all time</button>' : "";
+    $("rows").innerHTML = `<tr><td colspan="6"><div class="empty"><div class="ico" aria-hidden="true">🐤</div>${why}<br>${fix}</div></td></tr>`;
+    if ($("clear-q")) $("clear-q").onclick = () => { ui.q = ""; $("q").value = $("q-m").value = ""; render(); };
+    if ($("show-all")) $("show-all").onclick = () => document.querySelector('[data-range="all"]').click();
+  } else {
+    $("rows").innerHTML = list.slice(0, 500).map((m) => `<tr>
+      <td class="c-when">${when(m.blockTime)}</td>
+      <td class="c-amt amt num">${fmt(m.btc, 4)} BTC</td>
+      <td class="c-mined">${minedLabel(m.oldestTime)}${m.miningRewards ? ' <span class="tag">Mining reward</span>' : ""}</td>
+      <td class="c-wallet mono">${m.wallets && m.wallets[0] ? short(m.wallets[0].address) + (m.wallets.length > 1 ? ` +${m.wallets.length - 1}` : "") : "–"}</td>
+      <td class="c-to">${placeTag(m)}</td>
+      <td class="c-tx">${txLink(m.txid)}</td></tr>`).join("");
+  }
+
+  const feed = data.moves.slice(0, 40);
+  $("feed").innerHTML = feed.length ? feed.map((m) => `<li>
+    <div class="t1"><span><b>${fmt(m.btc, 2)} BTC</b> woke up</span><span class="dim num" style="font-weight:500">${ago(m.blockTime)}</span></div>
+    <div class="t2">Mined ${minedLabel(m.oldestTime)}${m.miningRewards ? " · mining reward" : ""}</div>
+    <div class="t3">${placeTag(m)}${txLink(m.txid)}</div></li>`).join("")
+    : `<li class="empty"><div class="ico" aria-hidden="true">🐤</div>Quiet so far. The canary is listening.</li>`;
+}
+
+function dayBars(maxDays) {
+  const byDay = {};
+  for (const m of data.moves) { const d = new Date(m.blockTime * 1000).toISOString().slice(0, 10); byDay[d] = (byDay[d] || 0) + m.btc; }
+  const days = [];
+  for (let d = new Date("2026-12-03T00:00:00Z"); d <= new Date(); d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
+  const shown = maxDays ? days.slice(-maxDays) : days;
+  const max = Math.max(1, ...shown.map((d) => byDay[d] || 0));
+  return shown.map((d) => ({ v: byDay[d] || 0, pct: ((byDay[d] || 0) / max) * 100, label: new Date(d + "T00:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }) }));
+}
+
+function renderWallets() {
+  if (!data) { $("wallet-rows").innerHTML = skeletonRows(12); return; }
+  const rows = [];
+  for (const m of data.moves) for (const w of m.wallets || []) {
+    if (ui.q && !w.address.toLowerCase().includes(ui.q) && !m.txid.includes(ui.q)) continue;
+    rows.push({ w, m });
+  }
+  $("wallet-rows").innerHTML = rows.length ? rows.slice(0, 1000).map(({ w, m }) => `<tr>
+    <td class="c-wallet mono"><a class="row-link" href="https://mempool.space/address/${esc(w.address)}" target="_blank" rel="noopener">${esc(w.address)}</a></td>
+    <td class="c-mined">${minedLabel(w.minedTime)}${w.miningReward ? ' <span class="tag">Mining reward</span>' : ""}</td>
+    <td class="c-amt amt num">${fmt(w.btc, 4)} BTC</td>
+    <td class="c-when">${when(m.blockTime)}</td>
+    <td class="c-to">${placeTag(m)}</td>
+    <td class="c-tx">${txLink(m.txid)}</td></tr>`).join("")
+    : `<tr><td colspan="6"><div class="empty"><div class="ico" aria-hidden="true">🐤</div>${ui.q ? "No wallets match that search." : "No early wallets have woken up yet."}</div></td></tr>`;
+}
+
+function hbars(entries) {
+  const max = Math.max(1, ...entries.map((e) => e[1]));
+  return entries.length ? entries.map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%"></span></span><span class="v num">${fmt(v, 0)} BTC</span></div>`).join("")
+    : '<div class="empty">No data yet.</div>';
+}
+function renderStats() {
+  if (!data) { $("big-bars").innerHTML = ""; $("by-year").innerHTML = $("by-dest").innerHTML = '<div class="empty"><span class="sk" style="width:60%"></span></div>'; return; }
+  $("big-bars").innerHTML = dayBars().map((d) => `<div style="height:${d.pct}%"><b class="num">${d.v ? fmt(d.v, 0) : ""}</b><span>${d.label}</span></div>`).join("");
+  const year = {}, dest = {};
+  for (const m of data.moves) {
+    for (const w of m.wallets || []) { const y = new Date(w.minedTime * 1000).getUTCFullYear(); year[y] = (year[y] || 0) + w.btc; }
+    const k = isVault(m) ? "Vault" : "Elsewhere"; dest[k] = (dest[k] || 0) + m.btc;
+  }
+  $("by-year").innerHTML = hbars(Object.entries(year).sort());
+  $("by-dest").innerHTML = hbars(Object.entries(dest).sort((a, b) => b[1] - a[1]));
+}
+
+function render() {
+  renderStatus();
+  renderBanners();
+  $("ticker-items").innerHTML = data ? (data.moves.slice(0, 8).map((m) => `<span><b>${fmt(m.btc, 0)} BTC</b> · ${minedLabel(m.oldestTime)} · ${ago(m.blockTime)}</span>`).join("") || '<span class="dim">No moves yet</span>') : '<span class="sk" style="width:180px"></span>';
+  if (ui.view === "moves") renderMoves();
+  if (ui.view === "wallets") renderWallets();
+  if (ui.view === "stats") renderStats();
+}
+
+// ---------- CSV ----------
+function download(name, rows) {
+  const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: name });
+  a.click(); URL.revokeObjectURL(a.href);
+}
+$("csv").onclick = () => download("quantum-canary-moves.csv", [["time_utc", "btc", "coins", "first_mined_utc", "went_to", "txid"],
+  ...visibleMoves().map((m) => [new Date(m.blockTime * 1000).toISOString(), m.btc, m.coins, new Date(m.oldestTime * 1000).toISOString(), m.sentTo.join(" "), m.txid])]);
+$("csv-w").onclick = () => download("quantum-canary-wallets.csv", [["address", "btc", "first_mined_utc", "woke_up_utc", "txid"],
+  ...(data ? data.moves.flatMap((m) => (m.wallets || []).map((w) => [w.address, w.btc, new Date(w.minedTime * 1000).toISOString(), new Date(m.blockTime * 1000).toISOString(), m.txid])) : [])]);
+
+// ---------- data ----------
+async function refresh() {
+  if (demo === "loading") return render();
+  try {
+    if (demo === "error") throw new Error("demo");
+    const raw = await (await fetch("/data/moves.json", { cache: "no-store" })).json();
+    const s = { ...raw, moves: raw.moves.slice().reverse() }; // newest first
+    s.lastMoveTime = s.moves.length ? s.moves[0].blockTime : null;
+    s.status = (raw.tip || raw.scannedTo) - raw.scannedTo > 3 ? "catching up" : "live";
+    // The scanner runs every few minutes; if the data is much older, say so.
+    const ageMin = raw.updatedAt ? Math.round((Date.now() / 1000 - raw.updatedAt) / 60) : 0;
+    if (ageMin > 45) s.staleMinutes = ageMin;
+    if (demo === "empty") s.moves = [], s.lastMoveTime = null;
+    if (demo === "catchup") s.status = "catching up", s.scannedTo = s.startHeight + Math.round((s.tip - s.startHeight) * 0.4);
+    if (demo === "sourcedown") s.error = "demo";
+    if (demo === "alerts-on") s.alertsUrl = "https://t.me/";
+    data = s; failed = false;
+  } catch { failed = true; }
+  render();
+}
+
+showView(viewFromHash());
+refresh();
+setInterval(refresh, 15000);
+</script>
+</body>
+</html>

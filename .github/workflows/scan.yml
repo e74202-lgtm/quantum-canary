@@ -1,0 +1,41 @@
+# Runs the canary every 5 minutes: scans new Bitcoin blocks, sends Telegram
+# alerts for live moves, and saves data/moves.json back to this repo.
+# The website (on Vercel) reads that file.
+name: Scan Bitcoin
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub may run it a few minutes late at busy times
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write             # needed to save data/moves.json
+
+concurrency:
+  group: scan                 # never run two scans at once
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scan new blocks
+        run: node scan-once.js
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALERTS_URL: ${{ vars.ALERTS_URL }}
+      - name: Save data
+        run: |
+          git config user.name "quantum-canary-bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/moves.json
+          if git diff --cached --quiet; then echo "No new data"; exit 0; fi
+          git commit -m "data: up to block $(node -p 'require("./data/moves.json").scannedTo')"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
