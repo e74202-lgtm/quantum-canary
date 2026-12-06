@@ -630,7 +630,7 @@ async function refresh() {
     s.status = (raw.tip || raw.scannedTo) - raw.scannedTo > 3 ? "catching up" : "live";
     // The scanner runs every few minutes; if the data is much older, say so.
     const ageMin = raw.updatedAt ? Math.round((Date.now() / 1000 - raw.updatedAt) / 60) : 0;
-    if (ageMin > 45) s.staleMinutes = ageMin;
+    if (ageMin > 90) s.staleMinutes = ageMin; // blocks can be 30+ min apart, so allow some slack
     if (demo === "empty") s.moves = [], s.lastMoveTime = null;
     if (demo === "catchup") s.status = "catching up", s.scannedTo = s.startHeight + Math.round((s.tip - s.startHeight) * 0.4);
     if (demo === "sourcedown") s.error = "demo";
