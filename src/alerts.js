@@ -21,11 +21,6 @@ function env() {
   } catch { return fromSystem; }
 }
 
-function alertsOn() {
-  const e = env();
-  return Boolean(e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID);
-}
-
 function alertsUrl() {
   const url = env().ALERTS_URL || "";
   return /^https:\/\//.test(url) ? url : null;
@@ -51,4 +46,4 @@ async function sendAlert(m) {
   if (!res.ok) throw new Error(`Telegram said ${res.status}`);
 }
 
-module.exports = { sendAlert, alertsOn, alertsUrl };
+module.exports = { sendAlert, alertsUrl };

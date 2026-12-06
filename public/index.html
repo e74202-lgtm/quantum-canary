@@ -14,7 +14,10 @@
   html, body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
   body { overflow-x:hidden; }
   a { color:var(--canary); text-decoration:none; }
-  button { font:inherit; color:inherit; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  button:disabled { cursor:not-allowed; opacity:.55; }
+  a:hover { text-decoration:underline; text-underline-offset:3px; }
+  .ic { flex:none; vertical-align:middle; }
   :focus-visible { outline:2px solid var(--canary); outline-offset:2px; border-radius:6px; }
   .num { font-variant-numeric:tabular-nums; }
   .dim { color:var(--dim); }
@@ -23,10 +26,12 @@
   /* ---------- top bar (sticky) ---------- */
   .top { position:sticky; top:0; z-index:20; height:var(--top); display:flex; align-items:center; gap:20px; padding:0 20px; background:var(--bg); border-bottom:1px solid var(--line); }
   .brand { display:flex; align-items:center; gap:9px; font-weight:800; font-size:16px; white-space:nowrap; color:var(--text); }
-  .bird { width:28px; height:28px; border-radius:50%; background:var(--canary); display:grid; place-items:center; font-size:16px; flex:none; }
+  .bird { width:28px; height:28px; border-radius:50%; background:var(--canary); color:var(--canary-ink); display:grid; place-items:center; flex:none; }
+  .brand:hover { text-decoration:none; }
   .nav { display:flex; gap:2px; }
   .nav button { background:none; border:0; padding:8px 12px; border-radius:8px; color:var(--dim); cursor:pointer; font-weight:500; }
   .nav button:hover { color:var(--text); background:var(--panel); }
+  .nav button:active { background:var(--panel2); }
   .nav button[aria-current="page"] { color:var(--canary); }
   .top-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
   .search { position:relative; }
@@ -35,6 +40,8 @@
   .search input::placeholder { color:var(--dim); }
   .btn-main { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:99px; border:0; background:var(--canary); color:var(--canary-ink); font-weight:700; cursor:pointer; white-space:nowrap; }
   .btn-main:hover { filter:brightness(1.08); }
+  .btn-main:active:not(:disabled) { filter:brightness(.92); transform:translateY(1px); }
+  .btn-main[aria-pressed="true"] { background:var(--panel2); color:var(--canary); box-shadow:inset 0 0 0 1px var(--canary); }
   .pill { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:13px; white-space:nowrap; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
   .dot.live { background:var(--green); animation:pulse 1.8s infinite; }
@@ -53,7 +60,9 @@
   .view[hidden] { display:none !important; }
   .banner { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:10px; margin-bottom:12px; border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
   .banner.warn { border-color:rgba(255,212,59,.35); background:rgba(255,212,59,.07); color:#ffe9a3; }
-  .banner button { margin-left:auto; height:32px; padding:0 12px; border-radius:8px; border:1px solid currentColor; background:none; cursor:pointer; }
+  .banner button { margin-left:auto; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; border:1px solid currentColor; background:none; cursor:pointer; white-space:nowrap; }
+  .banner button:hover:not(:disabled) { background:rgba(255,255,255,.06); }
+  .banner button:active:not(:disabled) { background:rgba(255,255,255,.12); }
 
   /* moves view fills the screen; panels scroll inside, like a trading terminal */
   #view-moves { display:flex; flex-direction:column; gap:12px; height:calc(100vh - var(--top) - var(--ticker) - var(--status) - 16px); min-height:560px; }
@@ -61,6 +70,8 @@
   .stats-head h1 { font-size:15px; margin:0; font-weight:600; }
   .range { display:flex; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:2px; }
   .range button { height:30px; min-width:44px; padding:0 10px; border:0; background:none; border-radius:7px; color:var(--dim); cursor:pointer; font-weight:600; font-size:13px; }
+  .range button:hover { color:var(--text); }
+  .range button:active { background:var(--panel2); }
   .range button[aria-pressed="true"] { background:var(--panel2); color:var(--canary); }
   .stats { display:grid; grid-template-columns:1.1fr 1.6fr 1.1fr; gap:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:0; }
@@ -68,8 +79,10 @@
   .big { font-size:34px; font-weight:800; color:var(--canary); line-height:1.1; margin:2px 0 2px; }
   .mini-bars { display:flex; align-items:flex-end; gap:5px; height:64px; margin-top:8px; }
   .mini-bars div { flex:1; background:var(--canary); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
+  .mini-bars div b { position:absolute; top:-15px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:600; white-space:nowrap; }
   .mini-bars div span { position:absolute; bottom:-17px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--dim); white-space:nowrap; }
   .chart-card { padding-bottom:24px; }
+  .chart-card .mini-bars { margin-top:20px; height:48px; }
   .kv { display:grid; grid-template-columns:1fr auto; gap:5px 12px; margin-top:4px; font-size:13px; }
   .kv dt { color:var(--dim); }
   .kv dd { margin:0; text-align:right; font-weight:600; }
@@ -82,23 +95,33 @@
   .panel-head h2 { font-size:14px; margin:0 6px 0 2px; font-weight:600; }
   .chips { display:flex; gap:6px; }
   .chip { height:30px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; }
+  .chip:hover { color:var(--text); }
+  .chip:active { background:var(--panel2); }
   .chip[aria-pressed="true"] { color:var(--text); border-color:var(--dim); background:var(--panel2); }
   .btn-ghost { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; margin-left:auto; }
-  .btn-ghost:hover { color:var(--text); }
+  .btn-ghost:hover:not(:disabled) { color:var(--text); border-color:var(--dim); }
+  .btn-ghost:active:not(:disabled) { background:var(--panel2); }
   .scroll { overflow:auto; min-height:0; flex:1; }
   .m-search { display:none; }
 
   table { width:100%; border-collapse:collapse; }
   thead th { position:sticky; top:0; background:var(--panel); z-index:1; text-align:left; font-weight:500; color:var(--dim); font-size:12px; padding:0 12px; height:34px; border-bottom:1px solid var(--line); white-space:nowrap; }
   th button { background:none; border:0; padding:6px 0; color:inherit; cursor:pointer; font-size:12px; }
-  th button[data-dir]::after { content:attr(data-dir); margin-left:4px; color:var(--canary); }
+  th button { display:inline-flex; align-items:center; gap:3px; }
+  th button:hover { color:var(--text); }
+  th button .sort-ic { color:var(--canary); display:inline-flex; }
   tbody td { padding:0 12px; height:40px; border-bottom:1px solid var(--line); white-space:nowrap; }
   tbody tr:hover td { background:var(--panel2); }
   td.amt { font-weight:700; }
   .tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
   .tag.vault { color:var(--green); border-color:rgba(95,211,141,.35); }
   .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; }
-  .row-link { display:inline-flex; align-items:center; min-height:32px; }
+  .row-link { display:inline-flex; align-items:center; gap:3px; min-height:32px; }
+  .addr { display:inline-flex; align-items:center; gap:2px; }
+  .copy { display:inline-grid; place-items:center; width:28px; height:28px; border:0; border-radius:6px; background:none; color:var(--dim); position:relative; z-index:2; }
+  .copy:hover { color:var(--text); background:var(--panel2); }
+  .copy:active { background:var(--line); }
+  .copy.done { color:var(--green); }
 
   .feed { list-style:none; margin:0; padding:0; }
   .feed li { padding:12px 14px; border-bottom:1px solid var(--line); }
@@ -107,9 +130,12 @@
   .feed .t2 { color:var(--dim); font-size:12.5px; margin-top:2px; }
   .feed .t3 { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:12.5px; }
 
-  .empty { padding:40px 16px; text-align:center; color:var(--dim); }
-  .empty .ico { font-size:28px; margin-bottom:6px; }
-  .empty button { margin-top:10px; height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); cursor:pointer; }
+  .empty { padding:40px 16px; text-align:center; color:var(--dim); white-space:normal; }
+  .empty .ico { color:var(--canary); margin-bottom:8px; display:flex; justify-content:center; }
+  .empty p { margin:0 auto; max-width:360px; }
+  .empty button { margin-top:12px; height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); cursor:pointer; }
+  .empty button:hover { border-color:var(--dim); }
+  .empty button:active { background:var(--line); }
 
   /* skeletons: same layout, grey blocks */
   .sk { display:inline-block; height:12px; border-radius:6px; background:linear-gradient(90deg, #1b1e23 0%, #252930 50%, #1b1e23 100%); background-size:200% 100%; animation:shine 1.3s infinite linear; vertical-align:middle; }
@@ -144,6 +170,18 @@
   dialog h2 { margin:0 0 8px; font-size:17px; }
   dialog p { color:var(--dim); margin:0 0 16px; }
   dialog .row { display:flex; gap:8px; justify-content:flex-end; }
+  dialog .btn-ghost { margin-left:0; height:36px; }
+  .dialog-msg { margin:-6px 0 14px; padding:10px 12px; border-radius:8px; font-size:13px; border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
+  .dialog-msg[hidden] { display:none; }
+  .spin { animation:spin .9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* toasts: one system for things the user needs to know */
+  .toasts { position:fixed; left:50%; bottom:calc(var(--status) + 14px); transform:translateX(-50%); z-index:50; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:max-content; max-width:calc(100vw - 24px); }
+  .toast { display:flex; align-items:center; gap:9px; padding:10px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); box-shadow:0 8px 24px rgba(0,0,0,.45); font-size:13.5px; animation:toast-in .18s ease-out; }
+  .toast .ic { color:var(--green); }
+  .toast.error .ic { color:var(--red); }
+  @keyframes toast-in { from { opacity:0; transform:translateY(6px); } }
 
   /* ---------- tablet ---------- */
   @media (max-width:1099px) {
@@ -206,13 +244,15 @@
     .page .wallet-table td.c-wallet { display:block; order:0; grid-column:1 / -1; overflow:hidden; text-overflow:ellipsis; }
     .page .wallet-table td.c-wallet .row-link::after { content:none; }
     .page .wallet-table td.c-wallet .row-link { position:relative; z-index:2; min-height:44px; }
+    .page .wallet-table .copy { width:44px; height:44px; }
     .grid2 { grid-template-columns:1fr; }
     .hbar { grid-template-columns:70px 1fr 70px; }
     .status { display:none; }
     .tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--tabbar); background:var(--bg); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
     .tabbar button { background:none; border:0; color:var(--dim); font-size:12px; font-weight:600; min-height:44px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
     .tabbar button[aria-current="page"] { color:var(--canary); }
-    .tabbar svg { width:20px; height:20px; }
+    .toasts { bottom:calc(var(--tabbar) + 14px); }
+    #rows .copy, #feed .copy { display:none; } /* whole row opens the transaction on phones */
     body { padding-bottom:calc(var(--tabbar) + 8px); }
     .m-status { display:flex !important; }
   }
@@ -222,7 +262,7 @@
 <body>
 
 <header class="top">
-  <a class="brand" href="#moves" aria-label="Quantum Canary home"><span class="bird" aria-hidden="true">🐤</span><span>Quantum <span class="name-long">Canary</span></span></a>
+  <a class="brand" href="#moves" aria-label="Quantum Canary home"><span class="bird" aria-hidden="true"><i data-ic="bird" data-s="20"></i></span><span>Quantum <span class="name-long">Canary</span></span></a>
   <nav class="nav" aria-label="Main">
     <button data-view="moves">Moves</button>
     <button data-view="wallets">Wallets</button>
@@ -232,13 +272,10 @@
   <div class="top-right">
     <label class="search">
       <span class="sr">Search address or transaction</span>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <i data-ic="search" data-s="16"></i>
       <input id="q" type="search" placeholder="Search address or transaction" autocomplete="off">
     </label>
-    <button class="btn-main" id="alerts-btn" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
-      Get alerts
-    </button>
+    <button class="btn-main" id="alerts-btn" type="button" aria-pressed="false" aria-haspopup="dialog"><span id="alerts-ic"></span><span id="alerts-label">Get alerts</span></button>
     <span class="pill" id="pill"><span class="dot" id="dot"></span><span id="pill-text">Connecting…</span></span>
   </div>
 </header>
@@ -294,7 +331,7 @@
             <button class="chip" data-dest="other" aria-pressed="false">Elsewhere</button>
           </div>
           <button class="btn-ghost" id="csv" type="button">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+            <i data-ic="download" data-s="16"></i>
             Export CSV
           </button>
           <label class="m-search"><span class="sr">Search address or transaction</span><input id="q-m" type="search" placeholder="Search address or transaction" autocomplete="off"></label>
@@ -302,9 +339,9 @@
         <div class="scroll">
           <table>
             <thead><tr>
-              <th scope="col"><button data-sort="time">When</button></th>
-              <th scope="col"><button data-sort="btc">Amount</button></th>
-              <th scope="col"><button data-sort="mined">First mined</button></th>
+              <th scope="col"><button data-sort="time">When<span class="sort-ic"></span></button></th>
+              <th scope="col"><button data-sort="btc">Amount<span class="sort-ic"></span></button></th>
+              <th scope="col"><button data-sort="mined">First mined<span class="sort-ic"></span></button></th>
               <th scope="col">Wallet</th>
               <th scope="col">Went to</th>
               <th scope="col">Transaction</th>
@@ -327,7 +364,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2>Every early wallet that has moved since Dec 3</h2>
-        <button class="btn-ghost" id="csv-w" type="button">Export CSV</button>
+        <button class="btn-ghost" id="csv-w" type="button"><i data-ic="download" data-s="16"></i>Export CSV</button>
       </div>
       <table class="wallet-table">
         <thead><tr>
@@ -336,7 +373,7 @@
         <tbody id="wallet-rows"></tbody>
       </table>
     </section>
-    <p class="note">Only wallets that have moved are listed. The full list of sleeping early wallets is coming later.</p>
+    <p class="note">Only early wallets that have moved since Dec 3, 2026 are listed.</p>
   </section>
 
   <!-- ===== STATS ===== -->
@@ -369,19 +406,49 @@
 </footer>
 
 <nav class="tabbar" aria-label="Main">
-  <button data-view="moves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 9 12l4 3 7-9"/></svg>Moves</button>
-  <button data-view="wallets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2"/></svg>Wallets</button>
-  <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V11m7 9V5m7 15v-7"/></svg>Stats</button>
-  <button data-view="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8v.01"/></svg>About</button>
+  <button data-view="moves"><i data-ic="activity" data-s="24"></i>Moves</button>
+  <button data-view="wallets"><i data-ic="wallet" data-s="24"></i>Wallets</button>
+  <button data-view="stats"><i data-ic="chart" data-s="24"></i>Stats</button>
+  <button data-view="about"><i data-ic="info" data-s="24"></i>About</button>
 </nav>
 
-<dialog id="alerts-dialog" aria-labelledby="alerts-title">
-  <h2 id="alerts-title">🔔 Alerts are almost ready</h2>
-  <p>The canary's Telegram channel is launching soon. Every time an early exposed-key coin moves, it posts within minutes. Check back shortly.</p>
-  <div class="row"><button class="btn-main" id="alerts-close" type="button">Got it</button></div>
+<dialog id="alerts-dialog" aria-labelledby="alerts-title" aria-describedby="alerts-text">
+  <h2 id="alerts-title">Get alerts</h2>
+  <p id="alerts-text">Get a notification on this device every time an early exposed-key coin moves. Alerts arrive while Quantum Canary is open in a browser tab.</p>
+  <div class="dialog-msg" id="alerts-msg" role="alert" hidden></div>
+  <div class="row">
+    <button class="btn-ghost" id="alerts-close" type="button">Not now</button>
+    <button class="btn-main" id="alerts-go" type="button"></button>
+  </div>
 </dialog>
 
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
 <script>
+// ---------- icons: Lucide (lucide.dev, ISC license), one set, stroke 2 ----------
+const ICONS = {
+  bird: '<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  "bell-ring": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  external: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  retry: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  loader: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+};
+// Sizes: 16 inline and in small buttons, 20 in the main button and logo, 24 in the phone tab bar.
+const ic = (name, size = 16, cls = "") => `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+for (const el of document.querySelectorAll("i[data-ic]")) el.outerHTML = ic(el.dataset.ic, Number(el.dataset.s));
+
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
 const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
@@ -391,11 +458,45 @@ const minedLabel = (t) => new Date(t * 1000).toLocaleDateString(undefined, { mon
 const when = (t) => new Date(t * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 const isVault = (m) => m.sentTo.length === 1 && m.sentTo[0] === "v0_p2wsh";
 const placeTag = (m) => isVault(m) ? '<span class="tag vault">Vault</span>' : `<span class="tag">${esc(m.sentTo.map((t) => t.replace(/^v\d_/, "")).join(", "))}</span>`;
-const short = (s) => s.slice(0, 6) + "…" + s.slice(-4);
-const txLink = (txid) => `<a class="row-link mono" href="https://mempool.space/tx/${esc(txid)}" target="_blank" rel="noopener">${short(txid)} ↗</a>`;
+const short = (s) => s.slice(0, 4) + "…" + s.slice(-4);
+const copyBtn = (value, what) => `<button class="copy" type="button" data-copy="${esc(value)}" data-what="${what}" aria-label="Copy ${what} ${esc(value)}">${ic("copy")}</button>`;
+const txLink = (txid) => `<span class="addr"><a class="row-link mono" href="https://mempool.space/tx/${esc(txid)}" target="_blank" rel="noopener noreferrer" aria-label="Transaction ${short(txid)} on mempool.space (opens in a new tab)">${short(txid)}${ic("external")}</a>${copyBtn(txid, "transaction ID")}</span>`;
+const walletLink = (addr) => `<span class="addr"><a class="row-link mono" href="https://mempool.space/address/${esc(addr)}" target="_blank" rel="noopener noreferrer" aria-label="Wallet ${short(addr)} on mempool.space (opens in a new tab)">${short(addr)}</a>${copyBtn(addr, "address")}</span>`;
+const emptyState = (text, action = "") => `<div class="empty"><div class="ico">${ic("bird", 24)}</div><p>${text}</p>${action}</div>`;
+
+// ---------- toasts ----------
+function toast(text, kind = "ok") {
+  const el = document.createElement("div");
+  el.className = "toast" + (kind === "error" ? " error" : "");
+  el.innerHTML = ic(kind === "error" ? "alert" : "check") + `<span>${esc(text)}</span>`;
+  const box = $("toasts");
+  box.append(el);
+  while (box.children.length > 3) box.firstChild.remove();
+  setTimeout(() => el.remove(), kind === "error" ? 6000 : 2500);
+}
+
+// ---------- copy buttons (one handler for the whole page) ----------
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest(".copy");
+  if (!b) return;
+  e.preventDefault();
+  try {
+    await navigator.clipboard.writeText(b.dataset.copy).catch(() => {
+      // Older or locked-down browsers: copy through a hidden text box instead.
+      const t = Object.assign(document.createElement("textarea"), { value: b.dataset.copy });
+      t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+      const ok = document.execCommand("copy"); t.remove();
+      if (!ok) throw new Error("blocked");
+    });
+    toast(b.dataset.what === "address" ? "Address copied" : "Transaction ID copied");
+    b.classList.add("done"); b.innerHTML = ic("check");
+    setTimeout(() => { b.classList.remove("done"); b.innerHTML = ic("copy"); }, 1500);
+  } catch {
+    toast("Couldn't copy: your browser blocked the clipboard. Open the link and copy it from mempool.space instead.", "error");
+  }
+});
 
 // ---------- state ----------
-const demo = new URLSearchParams(location.search).get("demo"); // for testing: loading | empty | error | catchup | alerts-on
 let data = null;
 let failed = false;
 const ui = { view: "moves", range: "all", dest: "all", sort: "time", dir: -1, q: "" };
@@ -435,12 +536,67 @@ for (const id of ["q", "q-m"]) $(id).addEventListener("input", (e) => {
   render();
 });
 
-// ---------- the main action ----------
+// ---------- the main action: alerts ----------
+// With a Telegram channel set (ALERTS_URL), "Get alerts" opens it. Without one,
+// it turns on browser notifications for new moves while this tab is open.
+const canNotify = "Notification" in window;
+let alertsOn = canNotify && Notification.permission === "granted" && localStorage.getItem("qc-alerts") === "on";
+
+function paintAlerts() {
+  const telegram = data && data.alertsUrl;
+  $("alerts-ic").innerHTML = ic(alertsOn && !telegram ? "bell-ring" : "bell", 20);
+  $("alerts-label").textContent = alertsOn && !telegram ? "Alerts on" : "Get alerts";
+  $("alerts-btn").setAttribute("aria-pressed", String(alertsOn && !telegram));
+  $("alerts-btn").setAttribute("aria-haspopup", telegram ? "false" : "dialog");
+  $("alerts-go").disabled = false;
+  $("alerts-go").textContent = alertsOn ? "Turn off alerts" : "Turn on alerts";
+}
+function dialogError(text) { $("alerts-msg").textContent = text; $("alerts-msg").hidden = !text; }
+
 $("alerts-btn").addEventListener("click", () => {
-  if (data && data.alertsUrl) window.open(data.alertsUrl, "_blank", "noopener");
-  else $("alerts-dialog").showModal();
+  if (data && data.alertsUrl) return void window.open(data.alertsUrl, "_blank", "noopener,noreferrer");
+  const blocked = canNotify && Notification.permission === "denied";
+  dialogError(blocked ? "Your browser is blocking notifications for this site. Click the icon at the left of the address bar, set Notifications to Allow, then press Turn on alerts."
+    : canNotify ? "" : "This browser can't show notifications. On iPhone, add Quantum Canary to your Home Screen first; on a computer, use Chrome, Edge, Firefox or Safari.");
+  $("alerts-go").disabled = !canNotify;
+  $("alerts-dialog").showModal();
 });
 $("alerts-close").addEventListener("click", () => $("alerts-dialog").close());
+$("alerts-go").addEventListener("click", async () => {
+  const go = $("alerts-go");
+  if (alertsOn) {
+    alertsOn = false; localStorage.removeItem("qc-alerts"); paintAlerts();
+    $("alerts-dialog").close(); toast("Alerts off. You won't get notifications from this tab.");
+    return;
+  }
+  go.disabled = true;
+  go.innerHTML = ic("loader", 16, "spin") + " Waiting for your browser…";
+  dialogError("");
+  const answer = await Notification.requestPermission();
+  paintAlerts();
+  if (answer === "granted") {
+    alertsOn = true; localStorage.setItem("qc-alerts", "on"); paintAlerts();
+    $("alerts-dialog").close();
+    toast("Alerts on. Keep this tab open and you'll get a notification on the next move.");
+  } else if (answer === "denied") {
+    dialogError("Your browser is blocking notifications for this site. Click the icon at the left of the address bar, set Notifications to Allow, then press Turn on alerts again.");
+  } else {
+    dialogError("The browser prompt closed without an answer. Press Turn on alerts and choose Allow.");
+  }
+});
+
+let seen = null; // txids already on screen, so only brand-new moves trigger alerts
+function alertNewMoves(moves) {
+  const ids = new Set(moves.map((m) => m.txid));
+  if (seen && alertsOn) {
+    for (const m of moves.filter((x) => !seen.has(x.txid)).slice(0, 3)) {
+      const title = `${fmt(m.btc, 2)} BTC from ${new Date(m.oldestTime * 1000).getUTCFullYear()} just moved`;
+      new Notification(title, { body: (isVault(m) ? "It went into a vault. " : "") + "A move is not proof of a hack.", tag: m.txid });
+      toast(title);
+    }
+  }
+  seen = ids;
+}
 
 // ---------- filtering ----------
 function inRange(m) {
@@ -494,12 +650,17 @@ function renderStatus() {
 
 function renderBanners() {
   const b = [];
-  if (failed) b.push(`<div class="banner" role="alert">Can't reach the Canary server. Showing the last data we had and retrying every 15 seconds.<button id="retry">Retry now</button></div>`);
-  else if (data && data.error) b.push(`<div class="banner" role="alert">The Bitcoin data source isn't answering right now. Showing saved moves; the canary retries every few minutes.</div>`);
-  else if (data && data.staleMinutes) b.push(`<div class="banner" role="alert">The last update was ${data.staleMinutes} minutes ago, so the newest moves may be missing. Showing saved moves.</div>`);
-  else if (data && data.status !== "live") b.push(`<div class="banner warn" role="status">Still reading blocks since Dec 3. Totals will keep rising until it catches up.</div>`);
+  if (failed) b.push(`<div class="banner" role="alert">${ic("alert")}<span>Can't load the latest data. Check your internet connection; the page retries every 15 seconds${data ? " and keeps showing the last moves it loaded" : ""}.</span><button id="retry" type="button">${ic("retry")}Retry now</button></div>`);
+  else if (data && data.error) b.push(`<div class="banner" role="alert">${ic("alert")}<span>The Bitcoin data service isn't answering, so new moves may arrive late. Nothing to do on your side: the canary keeps retrying and this page updates by itself.</span></div>`);
+  else if (data && data.staleMinutes) b.push(`<div class="banner" role="alert">${ic("alert")}<span>The last update was ${data.staleMinutes} minutes ago, so the newest moves may be missing. The page fills them in by itself once the scanner catches up.</span></div>`);
+  else if (data && data.status !== "live") b.push(`<div class="banner warn" role="status">${ic("info")}<span>Still reading blocks since Dec 3. Totals keep rising until it catches up.</span></div>`);
   $("banners").innerHTML = b.join("");
-  if ($("retry")) $("retry").onclick = refresh;
+  if ($("retry")) $("retry").onclick = async () => {
+    const r = $("retry");
+    r.disabled = true; r.innerHTML = ic("loader", 16, "spin") + "Retrying…";
+    await refresh();
+    if (failed) toast("Still can't load the data. Check your internet connection and try again in a moment.", "error");
+  };
 }
 
 function renderMoves() {
@@ -524,17 +685,20 @@ function renderMoves() {
     <dt>Into vaults</dt><dd class="num">${btc ? Math.round(vault / btc * 100) + "%" : "–"}</dd>
     <dt>Mining rewards</dt><dd class="num">${coins ? Math.round(rewards / coins * 100) + "%" : "–"}</dd>
     <dt>Last chirp</dt><dd>${data.lastMoveTime ? ago(data.lastMoveTime) : "None yet"}</dd>`;
-  $("mini-bars").innerHTML = dayBars(6).map((d) => `<div style="height:${d.pct}%" title="${d.label}: ${fmt(d.v, 0)} BTC"><span>${d.label}</span></div>`).join("");
+  $("mini-bars").innerHTML = dayBars(6).map((d) => `<div style="height:${d.pct}%"><b class="num">${d.v ? fmt(d.v, 0) : ""}</b><span>${d.label}</span></div>`).join("");
 
   const list = visibleMoves();
   for (const b of document.querySelectorAll("[data-sort]")) {
-    if (b.dataset.sort === ui.sort) b.dataset.dir = ui.dir < 0 ? "↓" : "↑"; else delete b.dataset.dir;
+    b.querySelector(".sort-ic").innerHTML = b.dataset.sort === ui.sort ? ic(ui.dir < 0 ? "down" : "up", 16) : "";
     b.closest("th").setAttribute("aria-sort", b.dataset.sort === ui.sort ? (ui.dir < 0 ? "descending" : "ascending") : "none");
   }
   if (!list.length) {
-    const why = ui.q ? "No moves match that search." : data.moves.length ? "No moves in this time range." : "No old coins have moved yet. The canary is listening.";
-    const fix = ui.q ? '<button id="clear-q">Clear search</button>' : data.moves.length ? '<button id="show-all">Show all time</button>' : "";
-    $("rows").innerHTML = `<tr><td colspan="6"><div class="empty"><div class="ico" aria-hidden="true">🐤</div>${why}<br>${fix}</div></td></tr>`;
+    const why = ui.q ? "No moves match that search. Check the address or transaction ID, or clear the search."
+      : data.moves.length ? "No moves in this time range. Earlier moves are still under All."
+      : "No early coins have moved yet. Every move of a 2009–2013 exposed-key coin shows up here within minutes of being confirmed.";
+    const fix = ui.q ? '<button id="clear-q" type="button">Clear search</button>' : data.moves.length ? '<button id="show-all" type="button">Show all time</button>' : '<button id="empty-alerts" type="button">Get alerts for the first move</button>';
+    $("rows").innerHTML = `<tr><td colspan="6">${emptyState(why, fix)}</td></tr>`;
+    if ($("empty-alerts")) $("empty-alerts").onclick = () => $("alerts-btn").click();
     if ($("clear-q")) $("clear-q").onclick = () => { ui.q = ""; $("q").value = $("q-m").value = ""; render(); };
     if ($("show-all")) $("show-all").onclick = () => document.querySelector('[data-range="all"]').click();
   } else {
@@ -542,7 +706,7 @@ function renderMoves() {
       <td class="c-when">${when(m.blockTime)}</td>
       <td class="c-amt amt num">${fmt(m.btc, 4)} BTC</td>
       <td class="c-mined">${minedLabel(m.oldestTime)}${m.miningRewards ? ' <span class="tag">Mining reward</span>' : ""}</td>
-      <td class="c-wallet mono">${m.wallets && m.wallets[0] ? short(m.wallets[0].address) + (m.wallets.length > 1 ? ` +${m.wallets.length - 1}` : "") : "–"}</td>
+      <td class="c-wallet">${m.wallets && m.wallets[0] ? walletLink(m.wallets[0].address) + (m.wallets.length > 1 ? ` <span class="dim">+${m.wallets.length - 1}</span>` : "") : '<span class="dim">Not recorded</span>'}</td>
       <td class="c-to">${placeTag(m)}</td>
       <td class="c-tx">${txLink(m.txid)}</td></tr>`).join("");
   }
@@ -552,7 +716,7 @@ function renderMoves() {
     <div class="t1"><span><b>${fmt(m.btc, 2)} BTC</b> woke up</span><span class="dim num" style="font-weight:500">${ago(m.blockTime)}</span></div>
     <div class="t2">Mined ${minedLabel(m.oldestTime)}${m.miningRewards ? " · mining reward" : ""}</div>
     <div class="t3">${placeTag(m)}${txLink(m.txid)}</div></li>`).join("")
-    : `<li class="empty"><div class="ico" aria-hidden="true">🐤</div>Quiet so far. The canary is listening.</li>`;
+    : `<li>${emptyState("Quiet so far. New moves appear here as soon as they're confirmed on the Bitcoin chain.")}</li>`;
 }
 
 function dayBars(maxDays) {
@@ -573,22 +737,26 @@ function renderWallets() {
     rows.push({ w, m });
   }
   $("wallet-rows").innerHTML = rows.length ? rows.slice(0, 1000).map(({ w, m }) => `<tr>
-    <td class="c-wallet mono"><a class="row-link" href="https://mempool.space/address/${esc(w.address)}" target="_blank" rel="noopener">${esc(w.address)}</a></td>
+    <td class="c-wallet">${walletLink(w.address)}</td>
     <td class="c-mined">${minedLabel(w.minedTime)}${w.miningReward ? ' <span class="tag">Mining reward</span>' : ""}</td>
     <td class="c-amt amt num">${fmt(w.btc, 4)} BTC</td>
     <td class="c-when">${when(m.blockTime)}</td>
     <td class="c-to">${placeTag(m)}</td>
     <td class="c-tx">${txLink(m.txid)}</td></tr>`).join("")
-    : `<tr><td colspan="6"><div class="empty"><div class="ico" aria-hidden="true">🐤</div>${ui.q ? "No wallets match that search." : "No early wallets have woken up yet."}</div></td></tr>`;
+    : `<tr><td colspan="6">${emptyState(ui.q ? "No wallets match that search. Check the address, or clear the search." : "No early wallets have woken up yet. When one moves, its address shows up here.")}</td></tr>`;
 }
 
 function hbars(entries) {
   const max = Math.max(1, ...entries.map((e) => e[1]));
   return entries.length ? entries.map(([k, v]) => `<div class="hbar"><span>${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%"></span></span><span class="v num">${fmt(v, 0)} BTC</span></div>`).join("")
-    : '<div class="empty">No data yet.</div>';
+    : emptyState("No moves yet. This chart fills in as soon as the first early coin moves.");
 }
 function renderStats() {
-  if (!data) { $("big-bars").innerHTML = ""; $("by-year").innerHTML = $("by-dest").innerHTML = '<div class="empty"><span class="sk" style="width:60%"></span></div>'; return; }
+  if (!data) {
+    $("big-bars").innerHTML = [40, 70, 55, 30].map((h) => `<div style="height:${h}%;background:#1f2228"></div>`).join("");
+    $("by-year").innerHTML = $("by-dest").innerHTML = '<div class="hbar"><span class="sk" style="width:50px"></span><span class="sk" style="width:100%"></span><span class="sk" style="width:60px"></span></div>'.repeat(2);
+    return;
+  }
   $("big-bars").innerHTML = dayBars().map((d) => `<div style="height:${d.pct}%"><b class="num">${d.v ? fmt(d.v, 0) : ""}</b><span>${d.label}</span></div>`).join("");
   const year = {}, dest = {};
   for (const m of data.moves) {
@@ -602,7 +770,8 @@ function renderStats() {
 function render() {
   renderStatus();
   renderBanners();
-  $("ticker-items").innerHTML = data ? (data.moves.slice(0, 8).map((m) => `<span><b>${fmt(m.btc, 0)} BTC</b> · ${minedLabel(m.oldestTime)} · ${ago(m.blockTime)}</span>`).join("") || '<span class="dim">No moves yet</span>') : '<span class="sk" style="width:180px"></span>';
+  paintAlerts();
+  $("ticker-items").innerHTML = data ? (data.moves.slice(0, 8).map((m) => `<span><b>${fmt(m.btc, 0)} BTC</b> · ${minedLabel(m.oldestTime)} · ${ago(m.blockTime)}</span>`).join("") || '<span class="dim">No moves yet. The latest ones appear here.</span>') : '<span class="sk" style="width:180px"></span>';
   if (ui.view === "moves") renderMoves();
   if (ui.view === "wallets") renderWallets();
   if (ui.view === "stats") renderStats();
@@ -610,9 +779,11 @@ function render() {
 
 // ---------- CSV ----------
 function download(name, rows) {
+  if (rows.length < 2) return void toast("Nothing to export yet. Moves appear in the file once the first early coin moves.", "error");
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: name });
   a.click(); URL.revokeObjectURL(a.href);
+  toast(`Downloaded ${name} (${rows.length - 1} rows)`);
 }
 $("csv").onclick = () => download("quantum-canary-moves.csv", [["time_utc", "btc", "coins", "first_mined_utc", "went_to", "txid"],
   ...visibleMoves().map((m) => [new Date(m.blockTime * 1000).toISOString(), m.btc, m.coins, new Date(m.oldestTime * 1000).toISOString(), m.sentTo.join(" "), m.txid])]);
@@ -621,20 +792,17 @@ $("csv-w").onclick = () => download("quantum-canary-wallets.csv", [["address", "
 
 // ---------- data ----------
 async function refresh() {
-  if (demo === "loading") return render();
   try {
-    if (demo === "error") throw new Error("demo");
-    const raw = await (await fetch("/data/moves.json", { cache: "no-store" })).json();
+    const res = await fetch("/data/moves.json", { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    const raw = await res.json();
     const s = { ...raw, moves: raw.moves.slice().reverse() }; // newest first
     s.lastMoveTime = s.moves.length ? s.moves[0].blockTime : null;
     s.status = (raw.tip || raw.scannedTo) - raw.scannedTo > 3 ? "catching up" : "live";
     // The scanner runs every few minutes; if the data is much older, say so.
     const ageMin = raw.updatedAt ? Math.round((Date.now() / 1000 - raw.updatedAt) / 60) : 0;
     if (ageMin > 90) s.staleMinutes = ageMin; // blocks can be 30+ min apart, so allow some slack
-    if (demo === "empty") s.moves = [], s.lastMoveTime = null;
-    if (demo === "catchup") s.status = "catching up", s.scannedTo = s.startHeight + Math.round((s.tip - s.startHeight) * 0.4);
-    if (demo === "sourcedown") s.error = "demo";
-    if (demo === "alerts-on") s.alertsUrl = "https://t.me/";
+    alertNewMoves(s.moves);
     data = s; failed = false;
   } catch { failed = true; }
   render();
