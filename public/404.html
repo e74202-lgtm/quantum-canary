@@ -12,7 +12,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&family=Space+Grotesk:wght@700&display=swap">
+<!-- fonts load without blocking the first paint; text shows in the system font for a moment -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&family=Space+Grotesk:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&family=Space+Grotesk:wght@700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;700&family=Space+Grotesk:wght@700&display=swap"></noscript>
 <style>
   :root { --bg:#0b0c0e; --panel:#121418; --line:#23262c; --text:#e8e8ea; --dim:#8b8f98; --canary:#ffd43b; --canary-ink:#1a1500;
     --s2:8px; --s4:16px; --s5:24px; --s6:32px; --r:8px; --t:180ms; --ease:cubic-bezier(.2,.8,.2,1); }
