@@ -23,6 +23,9 @@
 <meta name="twitter:title" content="Quantum Canary: live tracker of Bitcoin's exposed-key coins">
 <meta name="twitter:description" content="Every time one of Bitcoin's 2009–2013 coins with an exposed public key moves, it shows up here within minutes.">
 <meta name="twitter:image" content="https://quantum-canary-five.vercel.app/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
   /* ===== design tokens: change these, not individual rules ===== */
   :root {
@@ -41,8 +44,10 @@
     /* type scale */
     --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:18px; --fs-xl:22px; --fs-big:40px;
     --body:var(--fs-sm);
-    --font:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --mono:ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* fonts: Space Grotesk for headings, IBM Plex Sans for text, IBM Plex Mono for amounts and addresses */
+    --font-head:"Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font:"IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     /* motion */
     --t:180ms; --ease:cubic-bezier(.2,.8,.2,1);
     /* fixed bars */
@@ -56,7 +61,10 @@
   a:hover { text-decoration:underline; text-underline-offset:3px; }
   button { font:inherit; color:inherit; cursor:pointer; transition:background-color var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease), filter var(--t) var(--ease), transform var(--t) var(--ease); }
   button:disabled { cursor:not-allowed; opacity:.55; }
-  h1, h2, .lede { text-wrap:balance; }
+  h1, h2, .lede { text-wrap:balance; font-family:var(--font-head); letter-spacing:-0.01em; }
+  .brand, .big, dialog h2 { font-family:var(--font-head); }
+  /* amounts and other changing numbers in the mono face */
+  td.amt, .kv dd, .feed .t1 b, .ticker span b, .hbar .v, .mini-bars b, .bars-big b { font-family:var(--mono); font-weight:500; }
   .ic { flex:none; vertical-align:middle; }
   :focus-visible { outline:2px solid var(--canary); outline-offset:2px; border-radius:var(--r); }
   .num { font-variant-numeric:tabular-nums; }
