@@ -4,11 +4,13 @@
 const fs = require("fs");
 const path = require("path");
 const { scanBlock, addWallets, tipHeight } = require("./scan");
-const { sendAlert, alertsUrl } = require("./alerts");
+const { sendAlert, alertsUrl, contract } = require("./alerts");
 
 const START_HEIGHT = Number(process.env.START_HEIGHT || 978541); // first block of Dec 3, 2026 (UTC)
 const DATA = path.join(__dirname, "..", "data");
 const FILE = path.join(DATA, "moves.json");
+
+const settings = () => ({ alertsUrl: alertsUrl(), ...contract() });
 
 function load() {
   try { return JSON.parse(fs.readFileSync(FILE, "utf8")); }
@@ -18,7 +20,7 @@ function load() {
 function save(db) {
   fs.mkdirSync(DATA, { recursive: true });
   db.updatedAt = Math.floor(Date.now() / 1000);
-  db.alertsUrl = alertsUrl(); // the public Telegram channel the page's "Get alerts" opens
+  Object.assign(db, settings()); // alert link and contract address, from repo settings
   fs.writeFileSync(FILE + ".tmp", JSON.stringify(db, null, 1));
   fs.renameSync(FILE + ".tmp", FILE); // write-then-rename, so a crash never leaves half a file
 }
@@ -32,6 +34,10 @@ async function catchUp(db, { maxBlocks = Infinity, onStatus = () => {} } = {}) {
     m.wallets = await addWallets(m);
     save(db);
   }
+
+  // Settings changed (e.g. contract address added)? Save even if no new block came in.
+  const now = settings();
+  if (Object.keys(now).some((k) => (db[k] || null) !== now[k])) save(db);
 
   db.tip = await tipHeight();
   let scanned = 0;

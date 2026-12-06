@@ -517,12 +517,8 @@ const ICONS = {
 const ic = (name, size = 16, cls = "") => `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 for (const el of document.querySelectorAll("i[data-ic]")) el.outerHTML = ic(el.dataset.ic, Number(el.dataset.s));
 
-// ---------- launch settings: fill these in when the coin is live ----------
-const CONFIG = {
-  contract: "",       // the coin's contract address (shown on the first screen with a copy button)
-  contractLink: "",   // where the address links to, e.g. its chart page
-  contractLinkLabel: "Chart",
-};
+// The coin's contract address comes from the repo settings CONTRACT_ADDRESS and
+// CONTRACT_LINK (the scanner copies them into the data file). Nothing to edit here.
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -848,15 +844,20 @@ function renderStats() {
   $("by-dest").innerHTML = hbars(Object.entries(dest).sort((a, b) => b[1] - a[1]));
 }
 
+let shownContract = null;
 function renderContract() {
-  const ca = CONFIG.contract.trim();
+  const ca = (data && data.contract) || "";
+  const link = (data && data.contractLink) || "";
+  if (ca + link === shownContract) return; // unchanged: don't redraw (keeps the copy tick)
+  shownContract = ca + link;
   $("ca").hidden = !ca;
   if (!ca) return;
   $("ca").innerHTML = `<span class="k">Contract</span><span class="mono">${short(ca)}</span>${copyBtn(ca, "contract address")}`
-    + (CONFIG.contractLink ? `<a class="row-link" href="${esc(CONFIG.contractLink)}" target="_blank" rel="noopener noreferrer">${esc(CONFIG.contractLinkLabel)}${ic("external")}</a>` : "");
+    + (link ? `<a class="row-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Chart${ic("external")}</a>` : "");
 }
 
 function render() {
+  renderContract();
   renderStatus();
   renderBanners();
   paintAlerts();
@@ -905,7 +906,6 @@ async function refreshPrice() {
   } catch { /* dollar value is extra; the BTC totals still show */ }
 }
 
-renderContract();
 showView(viewFromHash());
 refresh();
 refreshPrice();

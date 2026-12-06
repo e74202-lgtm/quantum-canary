@@ -7,7 +7,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const NAMES = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ALERTS_URL"];
+const NAMES = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ALERTS_URL", "CONTRACT_ADDRESS", "CONTRACT_LINK"];
 
 function env() {
   const fromSystem = Object.fromEntries(NAMES.filter((n) => process.env[n]).map((n) => [n, process.env[n]]));
@@ -19,6 +19,16 @@ function env() {
     );
     return { ...fromFile, ...fromSystem };
   } catch { return fromSystem; }
+}
+
+// The coin's contract address and the page it links to (e.g. its chart),
+// set as repo variables CONTRACT_ADDRESS and CONTRACT_LINK. Blank = hidden.
+function contract() {
+  const e = env();
+  const address = (e.CONTRACT_ADDRESS || "").trim();
+  const valid = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address) || /^0x[0-9a-fA-F]{40}$/.test(address);
+  const link = (e.CONTRACT_LINK || "").trim();
+  return { contract: valid ? address : null, contractLink: valid && /^https:\/\//.test(link) ? link : null };
 }
 
 function alertsUrl() {
@@ -46,4 +56,4 @@ async function sendAlert(m) {
   if (!res.ok) throw new Error(`Telegram said ${res.status}`);
 }
 
-module.exports = { sendAlert, alertsUrl };
+module.exports = { sendAlert, alertsUrl, contract };

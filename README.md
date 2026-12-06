@@ -29,6 +29,17 @@ Then open http://localhost:4400. The local server scans nonstop and serves the s
 - **On the site:** "Get alerts" turns on browser notifications while the page is open.
 - **Telegram (optional):** add `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` as repo secrets, and `ALERTS_URL` (your channel link) as a repo variable. "Get alerts" then opens the channel instead. Locally, put the same names in `.env` (see `.env.example`).
 
+## Contract address (at coin launch)
+
+Set two repo variables and the address shows on the first screen within ~5 minutes, with a copy button. No code change needed:
+
+```bash
+gh variable set CONTRACT_ADDRESS -R e74202-lgtm/quantum-canary --body "YOUR_CONTRACT_ADDRESS"
+gh variable set CONTRACT_LINK -R e74202-lgtm/quantum-canary --body "https://link-to-its-chart"
+```
+
+Delete them (`gh variable delete CONTRACT_ADDRESS -R e74202-lgtm/quantum-canary`) to hide it again.
+
 ## Settings (environment variables)
 
 - `PORT`: local port, default 4400
