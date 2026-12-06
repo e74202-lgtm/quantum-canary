@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · Quantum Canary</title>
+<meta name="description" content="This page doesn't exist. Go back to Quantum Canary, the live tracker of Bitcoin's exposed-key coins.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+  :root { --bg:#0b0c0e; --panel:#121418; --line:#23262c; --text:#e8e8ea; --dim:#8b8f98; --canary:#ffd43b; --canary-ink:#1a1500;
+    --s2:8px; --s4:16px; --s5:24px; --s6:32px; --r:8px; --t:180ms; --ease:cubic-bezier(.2,.8,.2,1); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  ::selection { background:rgba(255,212,59,.35); color:#fff; }
+  main { min-height:100vh; display:grid; place-items:center; padding:var(--s6) var(--s5); text-align:center; }
+  .bird { width:64px; height:64px; border-radius:50%; background:var(--canary); color:var(--canary-ink); display:grid; place-items:center; margin:0 auto var(--s5); }
+  h1 { font-size:22px; margin:0 0 var(--s2); text-wrap:balance; }
+  p { color:var(--dim); margin:0 auto var(--s5); max-width:400px; text-wrap:balance; }
+  a { display:inline-flex; align-items:center; gap:var(--s2); height:44px; padding:0 var(--s5); border-radius:var(--r); background:var(--canary); color:var(--canary-ink); font-weight:700; text-decoration:none; transition:filter var(--t) var(--ease), transform var(--t) var(--ease); }
+  a:hover { filter:brightness(1.08); }
+  a:active { filter:brightness(.92); transform:translateY(1px); }
+  a:focus-visible { outline:2px solid var(--canary); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <div class="bird"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/></svg></div>
+    <h1>This page flew off</h1>
+    <p>There's nothing at this address. The live tracker of Bitcoin's exposed-key coins is one click away.</p>
+    <a href="/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back to Quantum Canary</a>
+  </div>
+</main>
+</body>
+</html>

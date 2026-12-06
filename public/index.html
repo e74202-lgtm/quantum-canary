@@ -4,184 +4,232 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quantum Canary: live tracker of Bitcoin's exposed-key coins</title>
+<meta name="description" content="A live tracker that shows every time one of Bitcoin's 2009–2013 coins with an exposed public key moves. Straight from the chain, updated every few minutes.">
+<meta name="theme-color" content="#0b0c0e">
+<link rel="canonical" href="https://quantum-canary-five.vercel.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quantum Canary">
+<meta property="og:url" content="https://quantum-canary-five.vercel.app/">
+<meta property="og:title" content="Quantum Canary: live tracker of Bitcoin's exposed-key coins">
+<meta property="og:description" content="Every time one of Bitcoin's 2009–2013 coins with an exposed public key moves, it shows up here within minutes.">
+<meta property="og:image" content="https://quantum-canary-five.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Quantum Canary: a live tracker of Bitcoin's oldest coins with exposed public keys">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Quantum Canary: live tracker of Bitcoin's exposed-key coins">
+<meta name="twitter:description" content="Every time one of Bitcoin's 2009–2013 coins with an exposed public key moves, it shows up here within minutes.">
+<meta name="twitter:image" content="https://quantum-canary-five.vercel.app/og.png">
 <style>
+  /* ===== design tokens: change these, not individual rules ===== */
   :root {
-    --bg:#0b0c0e; --panel:#121418; --panel2:#171a1f; --line:#23262c; --text:#e8e8ea; --dim:#8b8f98;
-    --canary:#ffd43b; --canary-ink:#1a1500; --green:#5fd38d; --red:#ff6b6b;
-    --top:56px; --ticker:32px; --status:32px; --tabbar:60px;
+    /* colour, 60-30-10: background / surfaces / accent (accent = actions only) */
+    --bg:#0b0c0e;
+    --panel:#121418; --panel2:#171a1f; --line:#23262c;
+    --text:#e8e8ea; --dim:#8b8f98;
+    --canary:#ffd43b; --canary-ink:#1a1500;
+    --bar:#59606d;                      /* data bars: neutral, so yellow stays for actions */
+    --green:#5fd38d; --red:#ff6b6b; --warn:#f0a04b;
+    /* spacing scale */
+    --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+    /* one radius, one shadow */
+    --r:8px;
+    --shadow:0 8px 24px rgba(0,0,0,.45);
+    /* type scale */
+    --fs-xs:12px; --fs-sm:14px; --fs-md:16px; --fs-lg:18px; --fs-xl:22px; --fs-big:40px;
+    --body:var(--fs-sm);
+    --font:-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, monospace;
+    /* motion */
+    --t:180ms; --ease:cubic-bezier(.2,.8,.2,1);
+    /* fixed bars */
+    --top:56px; --ticker:32px; --status:32px; --tabbar:64px;
   }
   * { box-sizing:border-box; }
-  html, body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font:var(--body)/1.5 var(--font); }
   body { overflow-x:hidden; }
-  a { color:var(--canary); text-decoration:none; }
-  button { font:inherit; color:inherit; cursor:pointer; }
-  button:disabled { cursor:not-allowed; opacity:.55; }
+  ::selection { background:rgba(255,212,59,.35); color:#fff; }
+  a { color:var(--canary); text-decoration:none; transition:color var(--t) var(--ease); }
   a:hover { text-decoration:underline; text-underline-offset:3px; }
+  button { font:inherit; color:inherit; cursor:pointer; transition:background-color var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease), filter var(--t) var(--ease), transform var(--t) var(--ease); }
+  button:disabled { cursor:not-allowed; opacity:.55; }
+  h1, h2, .lede { text-wrap:balance; }
   .ic { flex:none; vertical-align:middle; }
-  :focus-visible { outline:2px solid var(--canary); outline-offset:2px; border-radius:6px; }
+  :focus-visible { outline:2px solid var(--canary); outline-offset:2px; border-radius:var(--r); }
   .num { font-variant-numeric:tabular-nums; }
   .dim { color:var(--dim); }
+  .mono { font-family:var(--mono); font-size:var(--fs-xs); font-variant-numeric:tabular-nums; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
   /* ---------- top bar (sticky) ---------- */
-  .top { position:sticky; top:0; z-index:20; height:var(--top); display:flex; align-items:center; gap:20px; padding:0 20px; background:var(--bg); border-bottom:1px solid var(--line); }
-  .brand { display:flex; align-items:center; gap:9px; font-weight:800; font-size:16px; white-space:nowrap; color:var(--text); }
-  .bird { width:28px; height:28px; border-radius:50%; background:var(--canary); color:var(--canary-ink); display:grid; place-items:center; flex:none; }
+  .top { position:sticky; top:0; z-index:20; height:var(--top); display:flex; align-items:center; gap:var(--s5); padding:0 var(--s5); background:var(--bg); border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:var(--s2); font-weight:800; font-size:var(--fs-md); white-space:nowrap; color:var(--text); }
   .brand:hover { text-decoration:none; }
-  .nav { display:flex; gap:2px; }
-  .nav button { background:none; border:0; padding:8px 12px; border-radius:8px; color:var(--dim); cursor:pointer; font-weight:500; }
+  .bird { width:32px; height:32px; border-radius:50%; background:var(--canary); color:var(--canary-ink); display:grid; place-items:center; flex:none; }
+  .nav { display:flex; gap:var(--s1); }
+  .nav button { background:none; border:0; padding:var(--s2) var(--s3); border-radius:var(--r); color:var(--dim); font-weight:500; }
   .nav button:hover { color:var(--text); background:var(--panel); }
   .nav button:active { background:var(--panel2); }
   .nav button[aria-current="page"] { color:var(--canary); }
-  .top-right { margin-left:auto; display:flex; align-items:center; gap:10px; }
+  .top-right { margin-left:auto; display:flex; align-items:center; gap:var(--s3); }
   .search { position:relative; }
-  .search svg { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--dim); pointer-events:none; }
-  .search input { width:280px; height:36px; padding:0 12px 0 32px; border-radius:99px; border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; }
-  .search input::placeholder { color:var(--dim); }
-  .btn-main { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 16px; border-radius:99px; border:0; background:var(--canary); color:var(--canary-ink); font-weight:700; cursor:pointer; white-space:nowrap; }
-  .btn-main:hover { filter:brightness(1.08); }
+  .search svg { position:absolute; left:var(--s3); top:50%; transform:translateY(-50%); color:var(--dim); pointer-events:none; }
+  .search input { width:280px; height:36px; padding:0 var(--s3) 0 var(--s6); border-radius:var(--r); border:1px solid var(--line); background:var(--panel); color:var(--text); font:inherit; transition:border-color var(--t) var(--ease); }
+  .search input:hover { border-color:var(--dim); }
+  .search input::placeholder, .m-search input::placeholder { color:var(--dim); }
+  .btn-main { display:inline-flex; align-items:center; gap:var(--s2); height:36px; padding:0 var(--s4); border-radius:var(--r); border:0; background:var(--canary); color:var(--canary-ink); font-weight:700; white-space:nowrap; }
+  .btn-main:hover:not(:disabled) { filter:brightness(1.08); }
   .btn-main:active:not(:disabled) { filter:brightness(.92); transform:translateY(1px); }
   .btn-main[aria-pressed="true"] { background:var(--panel2); color:var(--canary); box-shadow:inset 0 0 0 1px var(--canary); }
-  .pill { display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:13px; white-space:nowrap; }
+  .pill { display:inline-flex; align-items:center; gap:var(--s2); height:36px; padding:0 var(--s3); border-radius:var(--r); border:1px solid var(--line); background:var(--panel); color:var(--dim); font-size:var(--fs-xs); white-space:nowrap; }
   .dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
-  .dot.live { background:var(--green); animation:pulse 1.8s infinite; }
-  .dot.busy { background:var(--canary); }
+  .dot.live { background:var(--green); animation:pulse 2s var(--ease) infinite; } /* says "live", so it moves */
+  .dot.busy { background:var(--warn); }
   .dot.down { background:var(--red); }
-  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(95,211,141,.55); } 70% { box-shadow:0 0 0 7px rgba(95,211,141,0); } 100% { box-shadow:0 0 0 0 rgba(95,211,141,0); } }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(95,211,141,.55); } 70% { box-shadow:0 0 0 8px rgba(95,211,141,0); } 100% { box-shadow:0 0 0 0 rgba(95,211,141,0); } }
 
   /* ---------- ticker strip ---------- */
-  .ticker { height:var(--ticker); display:flex; align-items:center; gap:22px; padding:0 20px; border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; font-size:13px; }
+  .ticker { height:var(--ticker); display:flex; align-items:center; gap:var(--s5); padding:0 var(--s5); border-bottom:1px solid var(--line); overflow:hidden; white-space:nowrap; font-size:var(--fs-xs); }
   .ticker .lbl { color:var(--dim); flex:none; }
-  #ticker-items { display:flex; gap:22px; min-width:0; }
-  .ticker span b { color:var(--canary); font-weight:600; }
+  #ticker-items { display:flex; gap:var(--s5); min-width:0; }
+  .ticker span b { color:var(--text); font-weight:600; }
 
   /* ---------- page ---------- */
-  main { padding:16px 20px 0; }
+  main { padding:var(--s4) var(--s5) 0; }
   .view[hidden] { display:none !important; }
-  .banner { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:10px; margin-bottom:12px; border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
-  .banner.warn { border-color:rgba(255,212,59,.35); background:rgba(255,212,59,.07); color:#ffe9a3; }
-  .banner button { margin-left:auto; display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; border:1px solid currentColor; background:none; cursor:pointer; white-space:nowrap; }
+  .banner { display:flex; align-items:center; gap:var(--s3); padding:var(--s2) var(--s4); border-radius:var(--r); margin-bottom:var(--s3); border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
+  .banner.warn { border-color:rgba(240,160,75,.35); background:rgba(240,160,75,.07); color:#ffd9ad; }
+  .banner button { margin-left:auto; display:inline-flex; align-items:center; gap:var(--s2); height:32px; padding:0 var(--s3); border-radius:var(--r); border:1px solid currentColor; background:none; white-space:nowrap; }
   .banner button:hover:not(:disabled) { background:rgba(255,255,255,.06); }
   .banner button:active:not(:disabled) { background:rgba(255,255,255,.12); }
 
   /* moves view fills the screen; panels scroll inside, like a trading terminal */
-  #view-moves { display:flex; flex-direction:column; gap:12px; height:calc(100vh - var(--top) - var(--ticker) - var(--status) - 16px); min-height:560px; }
-  .stats-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-  .stats-head h1 { font-size:15px; margin:0; font-weight:600; }
-  .range { display:flex; gap:2px; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:2px; }
-  .range button { height:30px; min-width:44px; padding:0 10px; border:0; background:none; border-radius:7px; color:var(--dim); cursor:pointer; font-weight:600; font-size:13px; }
+  #view-moves { display:flex; flex-direction:column; gap:var(--s3); height:calc(100vh - var(--top) - var(--ticker) - var(--status) - var(--s4)); min-height:600px; }
+  .hero { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--s4); }
+  .hero h1 { font-size:var(--fs-xl); line-height:1.3; margin:0; font-weight:700; max-width:760px; }
+  .hero-meta { display:flex; align-items:center; flex-wrap:wrap; gap:var(--s2) var(--s4); margin-top:var(--s2); }
+  .ca { display:inline-flex; align-items:center; gap:var(--s2); height:36px; padding:0 var(--s1) 0 var(--s3); border-radius:var(--r); border:1px solid var(--line); background:var(--panel); font-size:var(--fs-xs); }
+  .ca[hidden] { display:none; }
+  .ca .k { color:var(--dim); }
+  .range { display:flex; gap:var(--s1); background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:var(--s1); flex:none; }
+  .range button { height:32px; min-width:44px; padding:0 var(--s3); border:0; background:none; border-radius:var(--r); color:var(--dim); font-weight:600; font-size:var(--fs-xs); }
   .range button:hover { color:var(--text); }
   .range button:active { background:var(--panel2); }
   .range button[aria-pressed="true"] { background:var(--panel2); color:var(--canary); }
-  .stats { display:grid; grid-template-columns:1.1fr 1.6fr 1.1fr; gap:12px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; min-width:0; }
-  .card .k { color:var(--dim); font-size:12px; }
-  .big { font-size:34px; font-weight:800; color:var(--canary); line-height:1.1; margin:2px 0 2px; }
-  .mini-bars { display:flex; align-items:flex-end; gap:5px; height:64px; margin-top:8px; }
-  .mini-bars div { flex:1; background:var(--canary); border-radius:3px 3px 0 0; min-height:2px; position:relative; }
-  .mini-bars div b { position:absolute; top:-15px; left:50%; transform:translateX(-50%); font-size:10px; font-weight:600; white-space:nowrap; }
-  .mini-bars div span { position:absolute; bottom:-17px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--dim); white-space:nowrap; }
-  .chart-card { padding-bottom:24px; }
-  .chart-card .mini-bars { margin-top:20px; height:48px; }
-  .kv { display:grid; grid-template-columns:1fr auto; gap:5px 12px; margin-top:4px; font-size:13px; }
+  .stats { display:grid; grid-template-columns:1.1fr 1.6fr 1.1fr; gap:var(--s3); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); padding:var(--s3) var(--s4); min-width:0; }
+  .card .k { color:var(--dim); font-size:var(--fs-xs); }
+  .big { font-size:var(--fs-big); font-weight:800; color:var(--text); line-height:1.1; margin:var(--s1) 0; font-variant-numeric:tabular-nums; }
+  .mini-bars { display:flex; align-items:flex-end; gap:var(--s2); height:48px; margin-top:var(--s5); }
+  .mini-bars div { flex:1; background:var(--bar); border-radius:var(--r) var(--r) 0 0; min-height:2px; position:relative; }
+  .mini-bars div b { position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:var(--fs-xs); font-weight:600; white-space:nowrap; }
+  .mini-bars div span { position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); font-size:var(--fs-xs); color:var(--dim); white-space:nowrap; }
+  .chart-card { padding-bottom:var(--s5); }
+  .kv { display:grid; grid-template-columns:1fr auto; gap:var(--s1) var(--s3); margin:0; }
   .kv dt { color:var(--dim); }
-  .kv dd { margin:0; text-align:right; font-weight:600; }
-  .note { font-size:12.5px; color:var(--dim); margin:-2px 0 0; }
+  .kv dd { margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  .note { font-size:var(--fs-xs); color:var(--dim); margin:0; }
   .note b { color:var(--text); font-weight:600; }
 
-  .split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:12px; }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
-  .panel-head { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  .panel-head h2 { font-size:14px; margin:0 6px 0 2px; font-weight:600; }
-  .chips { display:flex; gap:6px; }
-  .chip { height:30px; padding:0 12px; border-radius:99px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; }
+  .split { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:var(--s3); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:var(--r); display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .panel-head { display:flex; align-items:center; gap:var(--s3); padding:var(--s2) var(--s3); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .panel-head h2 { font-size:var(--fs-md); margin:0 var(--s2) 0 0; font-weight:600; }
+  .chips { display:flex; gap:var(--s2); }
+  .chip { height:32px; padding:0 var(--s3); border-radius:var(--r); border:1px solid var(--line); background:none; color:var(--dim); font-size:var(--fs-xs); }
   .chip:hover { color:var(--text); }
   .chip:active { background:var(--panel2); }
   .chip[aria-pressed="true"] { color:var(--text); border-color:var(--dim); background:var(--panel2); }
-  .btn-ghost { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:none; color:var(--dim); cursor:pointer; font-size:13px; margin-left:auto; }
+  .btn-ghost { display:inline-flex; align-items:center; gap:var(--s2); height:32px; padding:0 var(--s3); border-radius:var(--r); border:1px solid var(--line); background:none; color:var(--dim); font-size:var(--fs-xs); margin-left:auto; }
   .btn-ghost:hover:not(:disabled) { color:var(--text); border-color:var(--dim); }
   .btn-ghost:active:not(:disabled) { background:var(--panel2); }
   .scroll { overflow:auto; min-height:0; flex:1; }
   .m-search { display:none; }
+  .more { display:flex; justify-content:center; padding:var(--s3); }
+  .more[hidden] { display:none; }
+  .more .btn-ghost { margin:0; }
 
   table { width:100%; border-collapse:collapse; }
-  thead th { position:sticky; top:0; background:var(--panel); z-index:1; text-align:left; font-weight:500; color:var(--dim); font-size:12px; padding:0 12px; height:34px; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th button { background:none; border:0; padding:6px 0; color:inherit; cursor:pointer; font-size:12px; }
-  th button { display:inline-flex; align-items:center; gap:3px; }
+  thead th { position:sticky; top:0; background:var(--panel); z-index:1; text-align:left; font-weight:500; color:var(--dim); font-size:var(--fs-xs); padding:0 var(--s3); height:32px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th button { display:inline-flex; align-items:center; gap:var(--s1); background:none; border:0; padding:var(--s1) 0; color:inherit; font-size:var(--fs-xs); }
   th button:hover { color:var(--text); }
-  th button .sort-ic { color:var(--canary); display:inline-flex; }
-  tbody td { padding:0 12px; height:40px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th button .sort-ic { color:var(--text); display:inline-flex; }
+  tbody td { padding:0 var(--s3); height:40px; border-bottom:1px solid var(--line); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  tbody tr { transition:background-color var(--t) var(--ease); }
   tbody tr:hover td { background:var(--panel2); }
   td.amt { font-weight:700; }
-  .tag { display:inline-block; font-size:11.5px; padding:1px 8px; border-radius:99px; border:1px solid var(--line); color:var(--dim); }
+  .tag { display:inline-block; font-size:var(--fs-xs); line-height:1.5; padding:0 var(--s2); border-radius:var(--r); border:1px solid var(--line); color:var(--dim); }
   .tag.vault { color:var(--green); border-color:rgba(95,211,141,.35); }
-  .mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; }
-  .row-link { display:inline-flex; align-items:center; gap:3px; min-height:32px; }
-  .addr { display:inline-flex; align-items:center; gap:2px; }
-  .copy { display:inline-grid; place-items:center; width:28px; height:28px; border:0; border-radius:6px; background:none; color:var(--dim); position:relative; z-index:2; }
+  .row-link { display:inline-flex; align-items:center; gap:var(--s1); min-height:32px; }
+  .addr { display:inline-flex; align-items:center; gap:var(--s1); }
+  .copy { display:inline-grid; place-items:center; width:28px; height:28px; border:0; border-radius:var(--r); background:none; color:var(--dim); position:relative; z-index:2; }
   .copy:hover { color:var(--text); background:var(--panel2); }
   .copy:active { background:var(--line); }
   .copy.done { color:var(--green); }
 
   .feed { list-style:none; margin:0; padding:0; }
-  .feed li { padding:12px 14px; border-bottom:1px solid var(--line); }
-  .feed .t1 { display:flex; justify-content:space-between; gap:8px; font-weight:700; }
-  .feed .t1 b { color:var(--canary); }
-  .feed .t2 { color:var(--dim); font-size:12.5px; margin-top:2px; }
-  .feed .t3 { display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:12.5px; }
+  .feed li { padding:var(--s3) var(--s4); border-bottom:1px solid var(--line); }
+  .feed .t1 { display:flex; justify-content:space-between; gap:var(--s2); font-weight:700; }
+  .feed .t2 { color:var(--dim); font-size:var(--fs-xs); margin-top:var(--s1); }
+  .feed .t3 { display:flex; justify-content:space-between; align-items:center; margin-top:var(--s2); font-size:var(--fs-xs); }
 
-  .empty { padding:40px 16px; text-align:center; color:var(--dim); white-space:normal; }
-  .empty .ico { color:var(--canary); margin-bottom:8px; display:flex; justify-content:center; }
+  .empty { padding:var(--s6) var(--s4); text-align:center; color:var(--dim); white-space:normal; }
+  .empty .ico { color:var(--dim); margin-bottom:var(--s2); display:flex; justify-content:center; }
   .empty p { margin:0 auto; max-width:360px; }
-  .empty button { margin-top:12px; height:36px; padding:0 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel2); color:var(--text); cursor:pointer; }
+  .empty button { margin-top:var(--s3); height:36px; padding:0 var(--s4); border-radius:var(--r); border:1px solid var(--line); background:var(--panel2); color:var(--text); }
   .empty button:hover { border-color:var(--dim); }
   .empty button:active { background:var(--line); }
 
   /* skeletons: same layout, grey blocks */
-  .sk { display:inline-block; height:12px; border-radius:6px; background:linear-gradient(90deg, #1b1e23 0%, #252930 50%, #1b1e23 100%); background-size:200% 100%; animation:shine 1.3s infinite linear; vertical-align:middle; }
+  .sk { display:inline-block; height:12px; border-radius:var(--r); background:linear-gradient(90deg, #1b1e23 0%, #252930 50%, #1b1e23 100%); background-size:200% 100%; animation:shine 1.4s ease-in-out infinite; vertical-align:middle; }
   @keyframes shine { from { background-position:200% 0; } to { background-position:-200% 0; } }
 
   /* other views */
-  .page { max-width:1200px; padding-bottom:60px; }
-  .page h1 { font-size:18px; margin:4px 0 14px; }
-  .page .panel { margin-bottom:12px; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  .bars-big { display:flex; align-items:flex-end; gap:8px; height:220px; padding:26px 6px 22px; }
-  .bars-big div { flex:1; background:var(--canary); border-radius:4px 4px 0 0; min-height:2px; position:relative; }
-  .bars-big b { position:absolute; top:-18px; left:50%; transform:translateX(-50%); font-size:11px; white-space:nowrap; }
-  .bars-big span { position:absolute; bottom:-19px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--dim); white-space:nowrap; }
-  .hbar { display:grid; grid-template-columns:90px 1fr 90px; align-items:center; gap:10px; padding:8px 14px; font-size:13px; }
-  .hbar .track { height:10px; background:var(--panel2); border-radius:99px; overflow:hidden; }
-  .hbar .fill { height:100%; background:var(--canary); }
-  .hbar .v { text-align:right; font-weight:600; }
-  .about { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:12px; }
-  .about .card b { display:block; margin-bottom:6px; font-size:14px; }
+  .page { max-width:1200px; padding-bottom:var(--s8); }
+  .page h1 { font-size:var(--fs-xl); margin:var(--s1) 0 var(--s4); }
+  .page .panel { margin-bottom:var(--s3); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:var(--s3); }
+  .bars-big { display:flex; align-items:flex-end; gap:var(--s2); height:220px; padding:var(--s5) var(--s2) var(--s5); }
+  .bars-big div { flex:1; background:var(--bar); border-radius:var(--r) var(--r) 0 0; min-height:2px; position:relative; }
+  .bars-big b { position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:var(--fs-xs); white-space:nowrap; }
+  .bars-big span { position:absolute; bottom:-20px; left:50%; transform:translateX(-50%); font-size:var(--fs-xs); color:var(--dim); white-space:nowrap; }
+  .hbar { display:grid; grid-template-columns:96px 1fr 96px; align-items:center; gap:var(--s3); padding:var(--s2) var(--s4); }
+  .hbar .track { height:8px; background:var(--panel2); border-radius:var(--r); overflow:hidden; }
+  .hbar .fill { height:100%; background:var(--bar); }
+  .hbar .v { text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+  .about { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:var(--s3); }
+  .about .card h2 { margin:0 0 var(--s2); font-size:var(--fs-md); }
   .about .card p { margin:0; color:var(--dim); }
 
   /* ---------- bottom status bar (sticky) ---------- */
-  .status { position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--status); display:flex; align-items:center; gap:14px; padding:0 20px; background:var(--bg); border-top:1px solid var(--line); font-size:12px; color:var(--dim); }
-  .progress { width:140px; height:6px; background:var(--panel2); border-radius:99px; overflow:hidden; }
-  .progress i { display:block; height:100%; background:var(--canary); width:0; }
+  .status { position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--status); display:flex; align-items:center; gap:var(--s4); padding:0 var(--s5); background:var(--bg); border-top:1px solid var(--line); font-size:var(--fs-xs); color:var(--dim); }
+  .progress { width:140px; height:8px; background:var(--panel2); border-radius:var(--r); overflow:hidden; }
+  .progress i { display:block; height:100%; background:var(--warn); width:0; transition:width var(--t) var(--ease); }
   .status .right { margin-left:auto; }
   .tabbar { display:none; }
 
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:14px; padding:22px; max-width:380px; width:calc(100% - 32px); }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:var(--r); padding:var(--s5); max-width:400px; width:calc(100% - var(--s6)); box-shadow:var(--shadow); }
+  dialog[open] { animation:pop var(--t) var(--ease); }
   dialog::backdrop { background:rgba(0,0,0,.6); }
-  dialog h2 { margin:0 0 8px; font-size:17px; }
-  dialog p { color:var(--dim); margin:0 0 16px; }
-  dialog .row { display:flex; gap:8px; justify-content:flex-end; }
+  dialog h2 { margin:0 0 var(--s2); font-size:var(--fs-lg); }
+  dialog p { color:var(--dim); margin:0 0 var(--s4); }
+  dialog .row { display:flex; gap:var(--s2); justify-content:flex-end; }
   dialog .btn-ghost { margin-left:0; height:36px; }
-  .dialog-msg { margin:-6px 0 14px; padding:10px 12px; border-radius:8px; font-size:13px; border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
+  .dialog-msg { margin:0 0 var(--s4); padding:var(--s2) var(--s3); border-radius:var(--r); font-size:var(--fs-xs); border:1px solid rgba(255,107,107,.35); background:rgba(255,107,107,.08); color:#ffc9c9; }
   .dialog-msg[hidden] { display:none; }
-  .spin { animation:spin .9s linear infinite; }
+  .spin { animation:spin .8s cubic-bezier(.45,.05,.55,.95) infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes pop { from { opacity:0; transform:scale(.97); } }
 
   /* toasts: one system for things the user needs to know */
-  .toasts { position:fixed; left:50%; bottom:calc(var(--status) + 14px); transform:translateX(-50%); z-index:50; display:flex; flex-direction:column; gap:8px; align-items:center; pointer-events:none; width:max-content; max-width:calc(100vw - 24px); }
-  .toast { display:flex; align-items:center; gap:9px; padding:10px 14px; border-radius:10px; background:var(--panel2); border:1px solid var(--line); box-shadow:0 8px 24px rgba(0,0,0,.45); font-size:13.5px; animation:toast-in .18s ease-out; }
+  .toasts { position:fixed; left:50%; bottom:calc(var(--status) + var(--s4)); transform:translateX(-50%); z-index:50; display:flex; flex-direction:column; gap:var(--s2); align-items:center; pointer-events:none; width:max-content; max-width:calc(100vw - var(--s5)); }
+  .toast { display:flex; align-items:center; gap:var(--s2); padding:var(--s2) var(--s4); border-radius:var(--r); background:var(--panel2); border:1px solid var(--line); box-shadow:var(--shadow); animation:toast-in 200ms var(--ease); }
   .toast .ic { color:var(--green); }
   .toast.error .ic { color:var(--red); }
-  @keyframes toast-in { from { opacity:0; transform:translateY(6px); } }
+  @keyframes toast-in { from { opacity:0; transform:translateY(8px); } }
 
   /* ---------- tablet ---------- */
   @media (max-width:1099px) {
@@ -195,49 +243,50 @@
   @media (max-width:899px) {
     .top .search { display:none; }
     .m-search { display:block; flex:1 1 220px; }
-    .m-search input { width:100%; height:36px; border-radius:99px; border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:0 12px; font:inherit; }
-    .top { gap:12px; }
+    .m-search input { width:100%; height:36px; border-radius:var(--r); border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:0 var(--s3); font:inherit; }
+    .top { gap:var(--s3); }
+    .hero { flex-direction:column; }
   }
 
-  /* ---------- phone ---------- */
+  /* ---------- phone: body text 16px ---------- */
   @media (max-width:767px) {
-    :root { --top:60px; }
-    .top { gap:10px; padding:0 14px; }
-    .nav, .search, .top .pill { display:none; }
-    .btn-main { height:44px; padding:0 16px; }
-    .brand { min-height:44px; font-size:15px; }
+    :root { --top:64px; --body:var(--fs-md); --fs-big:32px; --fs-xl:20px; }
+    .top { gap:var(--s2); padding:0 var(--s4); }
+    .nav, .search, .top .pill, .ticker { display:none; } /* ticker repeats the list below; the pitch needs the room */
+    .btn-main { height:44px; }
+    .brand { min-height:44px; }
     .banner.warn { display:none; } /* the status line under the title already says it's catching up */
     .stats .card:last-child { display:none; } /* full breakdown lives on the Stats tab */
     #btc-vault-m { display:inline !important; }
-    .note { font-size:12px; }
     #csv { display:none; }
-    .ticker { padding:0 14px; }
-    main { padding:12px 14px 0; }
-    #view-moves { height:auto; min-height:0; }
-    .stats-head h1 { font-size:14px; }
-    .range button { height:44px; }
-    .stats-head { align-items:flex-start; }
-    .stats { grid-template-columns:1fr; gap:10px; }
-    .big { font-size:30px; }
-    .kv { grid-template-columns:1fr auto 1fr auto; }
+    main { padding:var(--s4) var(--s4) 0; }
+    #view-moves { height:auto; min-height:0; gap:var(--s4); }
+    .hero { gap:var(--s3); }
+    .hero h1 { line-height:1.35; }
+    .ca { height:44px; font-size:var(--fs-sm); }
+    .ca .copy { width:44px; height:44px; }
+    .range { align-self:stretch; }
+    .range button { flex:1; height:44px; font-size:var(--fs-sm); }
+    .stats { grid-template-columns:1fr; }
+    .card .k, .note, .mono { font-size:var(--fs-sm); }
     .split { display:block; }
     .panel { overflow:visible; }
-    .panel-head { padding:10px; }
-    .chip, .btn-ghost { height:44px; }
+    .panel-head { padding:var(--s3); }
+    .panel-head h2 { font-size:var(--fs-lg); }
+    .chip, .btn-ghost { height:44px; font-size:var(--fs-sm); }
     .m-search { display:block; width:100%; }
-    .m-search input { width:100%; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); color:var(--text); padding:0 12px; font:inherit; }
-    /* table rows become two-line rows */
+    .m-search input { height:44px; font-size:var(--fs-md); }
     thead { display:none; }
     /* each move is a two-line row; the whole row is the tap target (opens the transaction) */
-    tbody tr { position:relative; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:4px 10px; padding:11px 12px; border-bottom:1px solid var(--line); min-height:64px; }
+    tbody tr { position:relative; display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:var(--s1) var(--s3); padding:var(--s3); border-bottom:1px solid var(--line); min-height:64px; }
     tbody td { height:auto; padding:0; border:0; }
     tbody tr:hover td { background:none; }
-    td.c-amt { order:1; grid-column:1 / 3; font-size:15px; }
-    td.c-when { order:2; color:var(--dim); font-size:12.5px; text-align:right; }
-    td.c-mined { order:3; font-size:12.5px; color:var(--dim); }
+    td.c-amt { order:1; grid-column:1 / 3; font-size:var(--fs-md); }
+    td.c-when { order:2; color:var(--dim); font-size:var(--fs-sm); text-align:right; }
+    td.c-mined { order:3; font-size:var(--fs-sm); color:var(--dim); }
     td.c-mined .tag { display:none; }
     td.c-to { order:4; }
-    td.c-tx { order:5; font-size:12px; }
+    td.c-tx { order:5; }
     td.c-wallet { display:none; }
     .row-link::after { content:""; position:absolute; inset:0; }
     .row-link { min-height:0; }
@@ -246,17 +295,21 @@
     .page .wallet-table td.c-wallet .row-link { position:relative; z-index:2; min-height:44px; }
     .page .wallet-table .copy { width:44px; height:44px; }
     .grid2 { grid-template-columns:1fr; }
-    .hbar { grid-template-columns:70px 1fr 70px; }
+    .hbar { grid-template-columns:72px 1fr 96px; }
     .status { display:none; }
     .tabbar { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:20; height:var(--tabbar); background:var(--bg); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
-    .tabbar button { background:none; border:0; color:var(--dim); font-size:12px; font-weight:600; min-height:44px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+    .tabbar button { background:none; border:0; color:var(--dim); font-size:var(--fs-xs); font-weight:600; min-height:44px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--s1); }
     .tabbar button[aria-current="page"] { color:var(--canary); }
-    .toasts { bottom:calc(var(--tabbar) + 14px); }
+    .toasts { bottom:calc(var(--tabbar) + var(--s4)); }
     #rows .copy, #feed .copy { display:none; } /* whole row opens the transaction on phones */
-    body { padding-bottom:calc(var(--tabbar) + 8px); }
+    body { padding-bottom:calc(var(--tabbar) + var(--s2)); }
     .m-status { display:flex !important; }
   }
-  .m-status { display:none; align-items:center; gap:7px; font-size:12px; color:var(--dim); margin-top:2px; }
+  .m-status { display:none; align-items:center; gap:var(--s2); font-size:var(--fs-sm); color:var(--dim); margin-top:var(--s2); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -287,10 +340,13 @@
 
   <!-- ===== MOVES ===== -->
   <section class="view" id="view-moves" aria-labelledby="moves-title">
-    <div class="stats-head">
+    <div class="hero">
       <div>
-        <h1 id="moves-title">Exposed-key Bitcoin on the move</h1>
-        <div class="m-status"><span class="dot" id="m-dot"></span><span id="m-status-text">Connecting…</span></div>
+        <h1 id="moves-title">A live tracker that shows every time one of Bitcoin's <span style="white-space:nowrap">2009–2013</span> coins with an exposed public key&nbsp;moves.</h1>
+        <div class="hero-meta">
+          <div class="m-status"><span class="dot" id="m-dot"></span><span id="m-status-text">Connecting…</span></div>
+          <div class="ca" id="ca" hidden></div>
+        </div>
       </div>
       <div class="range" role="group" aria-label="Time range">
         <button data-range="1" aria-pressed="false">24h</button>
@@ -348,6 +404,7 @@
             </tr></thead>
             <tbody id="rows"></tbody>
           </table>
+          <div class="more" id="more" hidden><button class="btn-ghost" id="more-btn" type="button"></button></div>
         </div>
       </section>
 
@@ -390,10 +447,10 @@
   <section class="view page" id="view-about" hidden aria-labelledby="about-title">
     <h1 id="about-title">What am I looking at?</h1>
     <div class="about">
-      <div class="card"><b>Exposed-key coins</b><p>Bitcoin's earliest coins (mostly 2009–2010 mining rewards) were stored in a way that writes the owner's public key on the blockchain. A big enough quantum computer could, in theory, use that key to take them.</p></div>
-      <div class="card"><b>Why "canary"</b><p>Miners took canaries underground because the bird reacted to danger first. If quantum attacks ever start, these old coins would likely be the first to move. This site watches them.</p></div>
-      <div class="card"><b>A move is not a hack</b><p>Most moves so far go into multisig vaults, which looks like owners upgrading security. We show what happened on-chain, not who did it or why.</p></div>
-      <div class="card"><b>How we count</b><p>Every new Bitcoin block is read straight from the chain (via mempool.space). We count exposed-key (P2PK) coins created before block 250,000 (Aug 2013) that get spent. Counting starts Dec 3, 2026.</p></div>
+      <div class="card"><h2>Exposed-key coins</h2><p>Bitcoin's earliest coins (mostly 2009–2010 mining rewards) were stored in a way that writes the owner's public key on the blockchain. A big enough quantum computer could, in theory, use that key to take them.</p></div>
+      <div class="card"><h2>Why "canary"</h2><p>Miners took canaries underground because the bird reacted to danger first. If quantum attacks ever start, these old coins would likely be the first to move. This site watches them.</p></div>
+      <div class="card"><h2>A move is not a hack</h2><p>Most moves so far go into multisig vaults, which looks like owners upgrading security. We show what happened on-chain, not who did it or why.</p></div>
+      <div class="card"><h2>How we count</h2><p>Every new Bitcoin block is read straight from the chain (via mempool.space). We count exposed-key (P2PK) coins created before block 250,000 (Aug 2013) that get spent. Counting starts Dec 3, 2026.</p></div>
     </div>
     <p class="note" style="margin-top:16px">Not financial advice.</p>
   </section>
@@ -449,10 +506,19 @@ const ICONS = {
 const ic = (name, size = 16, cls = "") => `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 for (const el of document.querySelectorAll("i[data-ic]")) el.outerHTML = ic(el.dataset.ic, Number(el.dataset.s));
 
+// ---------- launch settings: fill these in when the coin is live ----------
+const CONFIG = {
+  contract: "",       // the coin's contract address (shown on the first screen with a copy button)
+  contractLink: "",   // where the address links to, e.g. its chart page
+  contractLinkLabel: "Chart",
+};
+
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
 const fmt = (n, d = 2) => n.toLocaleString(undefined, { maximumFractionDigits: d });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+// $1.25M, $604K, $950
+const usd = (n) => n >= 1e9 ? "$" + (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? "$" + (n / 1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n / 1e3).toFixed(1) + "K" : "$" + Math.round(n);
 const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); return s < 3600 ? Math.round(s / 60) + "m ago" : s < 86400 ? Math.round(s / 3600) + "h ago" : Math.round(s / 86400) + "d ago"; };
 const minedLabel = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
 const when = (t) => new Date(t * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -488,7 +554,7 @@ document.addEventListener("click", async (e) => {
       const ok = document.execCommand("copy"); t.remove();
       if (!ok) throw new Error("blocked");
     });
-    toast(b.dataset.what === "address" ? "Address copied" : "Transaction ID copied");
+    toast({ address: "Address copied", "contract address": "Contract address copied" }[b.dataset.what] || "Transaction ID copied");
     b.classList.add("done"); b.innerHTML = ic("check");
     setTimeout(() => { b.classList.remove("done"); b.innerHTML = ic("copy"); }, 1500);
   } catch {
@@ -498,8 +564,9 @@ document.addEventListener("click", async (e) => {
 
 // ---------- state ----------
 let data = null;
+let btcUsd = null; // live BTC price, for the dollar value of what moved
 let failed = false;
-const ui = { view: "moves", range: "all", dest: "all", sort: "time", dir: -1, q: "" };
+const ui = { view: "moves", range: "all", dest: "all", sort: "time", dir: -1, q: "", limit: 100 };
 
 // ---------- views / tabs ----------
 function showView(v) {
@@ -678,7 +745,7 @@ function renderMoves() {
   const label = { all: "Moved since Dec 3, 2026", 1: "Moved in the last 24 hours", 7: "Moved in the last 7 days", 30: "Moved in the last 30 days" }[ui.range];
   $("total-label").textContent = label;
   $("total").textContent = fmt(btc, 0) + " BTC";
-  $("total-sub").innerHTML = `${coins.toLocaleString()} coins · ${fmt(btc / 21e6 * 100, 3)}% of all bitcoin<span id="btc-vault-m" style="display:none"> · ${btc ? Math.round(vault / btc * 100) : 0}% into vaults</span>`;
+  $("total-sub").innerHTML = `${btcUsd ? "≈ " + usd(btc * btcUsd) + " · " : ""}${coins.toLocaleString()} coins · ${fmt(btc / 21e6 * 100, 3)}% of all bitcoin<span id="btc-vault-m" style="display:none"> · ${btc ? Math.round(vault / btc * 100) : 0}% into vaults</span>`;
   const day = data.moves.filter((m) => m.blockTime > Date.now() / 1000 - 86400).reduce((s, m) => s + m.btc, 0);
   $("kv").innerHTML = `
     <dt>Last 24 hours</dt><dd class="num">${fmt(day, 0)} BTC</dd>
@@ -699,10 +766,11 @@ function renderMoves() {
     const fix = ui.q ? '<button id="clear-q" type="button">Clear search</button>' : data.moves.length ? '<button id="show-all" type="button">Show all time</button>' : '<button id="empty-alerts" type="button">Get alerts for the first move</button>';
     $("rows").innerHTML = `<tr><td colspan="6">${emptyState(why, fix)}</td></tr>`;
     if ($("empty-alerts")) $("empty-alerts").onclick = () => $("alerts-btn").click();
+    $("more").hidden = true;
     if ($("clear-q")) $("clear-q").onclick = () => { ui.q = ""; $("q").value = $("q-m").value = ""; render(); };
     if ($("show-all")) $("show-all").onclick = () => document.querySelector('[data-range="all"]').click();
   } else {
-    $("rows").innerHTML = list.slice(0, 500).map((m) => `<tr>
+    $("rows").innerHTML = list.slice(0, ui.limit).map((m) => `<tr>
       <td class="c-when">${when(m.blockTime)}</td>
       <td class="c-amt amt num">${fmt(m.btc, 4)} BTC</td>
       <td class="c-mined">${minedLabel(m.oldestTime)}${m.miningRewards ? ' <span class="tag">Mining reward</span>' : ""}</td>
@@ -711,7 +779,9 @@ function renderMoves() {
       <td class="c-tx">${txLink(m.txid)}</td></tr>`).join("");
   }
 
-  const feed = data.moves.slice(0, 40);
+  $("more").hidden = list.length <= ui.limit;
+  $("more-btn").textContent = `Show all ${list.length.toLocaleString()} moves`;
+  const feed = data.moves.slice(0, 20);
   $("feed").innerHTML = feed.length ? feed.map((m) => `<li>
     <div class="t1"><span><b>${fmt(m.btc, 2)} BTC</b> woke up</span><span class="dim num" style="font-weight:500">${ago(m.blockTime)}</span></div>
     <div class="t2">Mined ${minedLabel(m.oldestTime)}${m.miningRewards ? " · mining reward" : ""}</div>
@@ -767,6 +837,14 @@ function renderStats() {
   $("by-dest").innerHTML = hbars(Object.entries(dest).sort((a, b) => b[1] - a[1]));
 }
 
+function renderContract() {
+  const ca = CONFIG.contract.trim();
+  $("ca").hidden = !ca;
+  if (!ca) return;
+  $("ca").innerHTML = `<span class="k">Contract</span><span class="mono">${short(ca)}</span>${copyBtn(ca, "contract address")}`
+    + (CONFIG.contractLink ? `<a class="row-link" href="${esc(CONFIG.contractLink)}" target="_blank" rel="noopener noreferrer">${esc(CONFIG.contractLinkLabel)}${ic("external")}</a>` : "");
+}
+
 function render() {
   renderStatus();
   renderBanners();
@@ -785,6 +863,7 @@ function download(name, rows) {
   a.click(); URL.revokeObjectURL(a.href);
   toast(`Downloaded ${name} (${rows.length - 1} rows)`);
 }
+$("more-btn").onclick = () => { ui.limit = Infinity; render(); };
 $("csv").onclick = () => download("quantum-canary-moves.csv", [["time_utc", "btc", "coins", "first_mined_utc", "went_to", "txid"],
   ...visibleMoves().map((m) => [new Date(m.blockTime * 1000).toISOString(), m.btc, m.coins, new Date(m.oldestTime * 1000).toISOString(), m.sentTo.join(" "), m.txid])]);
 $("csv-w").onclick = () => download("quantum-canary-wallets.csv", [["address", "btc", "first_mined_utc", "woke_up_utc", "txid"],
@@ -808,9 +887,19 @@ async function refresh() {
   render();
 }
 
+async function refreshPrice() {
+  try {
+    const p = await (await fetch("https://mempool.space/api/v1/prices", { cache: "no-store" })).json();
+    if (p.USD > 0) { btcUsd = p.USD; if (data) render(); }
+  } catch { /* dollar value is extra; the BTC totals still show */ }
+}
+
+renderContract();
 showView(viewFromHash());
 refresh();
+refreshPrice();
 setInterval(refresh, 15000);
+setInterval(refreshPrice, 5 * 60000);
 </script>
 </body>
 </html>

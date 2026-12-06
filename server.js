@@ -8,6 +8,7 @@ const { load, save, catchUp } = require("./src/watch");
 const { sleep } = require("./src/scan");
 
 const PORT = Number(process.env.PORT || 4400);
+const PUBLIC = path.join(__dirname, "public");
 const db = load();
 
 async function loop() {
@@ -25,11 +26,16 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-cache" });
     return res.end(JSON.stringify(db));
   }
-  if (url === "/" || url === "/index.html") {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
-    return res.end(fs.readFileSync(path.join(__dirname, "public", "index.html")));
+  // Static files from public/ (same as Vercel serves online)
+  const TYPES = { ".html": "text/html; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+  const name = url === "/" ? "index.html" : path.normalize(url).replace(/^[/\\]+/, "");
+  const file = path.join(PUBLIC, name);
+  if (file.startsWith(PUBLIC + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    return res.end(fs.readFileSync(file));
   }
-  res.writeHead(404); res.end("Not found");
+  res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(fs.readFileSync(path.join(PUBLIC, "404.html")));
 });
 
 server.listen(PORT, () => {
