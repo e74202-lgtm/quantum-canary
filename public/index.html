@@ -79,7 +79,7 @@
   .top { position:sticky; top:0; z-index:20; height:var(--top); display:flex; align-items:center; gap:var(--s5); padding:0 var(--s5); background:var(--bg); border-bottom:1px solid var(--line); }
   .brand { display:flex; align-items:center; gap:var(--s2); font-weight:800; font-size:var(--fs-md); white-space:nowrap; color:var(--text); }
   .brand:hover { text-decoration:none; }
-  .bird { width:32px; height:32px; border-radius:50%; background:var(--canary); color:var(--canary-ink); display:grid; place-items:center; flex:none; }
+  .mark { flex:none; color:var(--canary); }
   .nav { display:flex; gap:var(--s1); }
   .nav button { background:none; border:0; padding:var(--s2) var(--s3); border-radius:var(--r); color:var(--dim); font-weight:500; }
   .nav button:hover { color:var(--text); background:var(--panel); }
@@ -326,7 +326,7 @@
 <body>
 
 <header class="top">
-  <a class="brand" href="#moves" aria-label="Quantum Canary home"><span class="bird" aria-hidden="true"><i data-ic="bird" data-s="20"></i></span><span>Quantum <span class="name-long">Canary</span></span></a>
+  <a class="brand" href="#moves" aria-label="Quantum Canary home"><svg class="mark" width="28" height="28" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 55A45 45 0 0 1 50 10L61 16.5L50 23V55ZM31.5 32a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0Z"/></svg><span>Quantum <span class="name-long">Canary</span></span></a>
   <nav class="nav" aria-label="Main">
     <button data-view="moves">Moves</button>
     <button data-view="wallets">Wallets</button>
@@ -495,7 +495,6 @@
 <script>
 // ---------- icons: Lucide (lucide.dev, ISC license), one set, stroke 2 ----------
 const ICONS = {
-  bird: '<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/><path d="m20 7 2 .5-2 .5"/><path d="M10 18v3"/><path d="M14 17.75V21"/><path d="M7 18a6 6 0 0 0 3.84-10.61"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   "bell-ring": '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/>',
@@ -513,6 +512,8 @@ const ICONS = {
   down: '<path d="m6 9 6 6 6-6"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
 };
+// The Quantum Canary mark (our own logo, filled, not a Lucide icon)
+const MARK = (size) => `<svg class="mark-ic" width="${size}" height="${size}" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 55A45 45 0 0 1 50 10L61 16.5L50 23V55ZM31.5 32a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0Z"/></svg>`;
 // Sizes: 16 inline and in small buttons, 20 in the main button and logo, 24 in the phone tab bar.
 const ic = (name, size = 16, cls = "") => `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 for (const el of document.querySelectorAll("i[data-ic]")) el.outerHTML = ic(el.dataset.ic, Number(el.dataset.s));
@@ -535,7 +536,7 @@ const short = (s) => s.slice(0, 4) + "…" + s.slice(-4);
 const copyBtn = (value, what) => `<button class="copy" type="button" data-copy="${esc(value)}" data-what="${what}" aria-label="Copy ${what} ${esc(value)}">${ic("copy")}</button>`;
 const txLink = (txid) => `<span class="addr"><a class="row-link mono" href="https://mempool.space/tx/${esc(txid)}" target="_blank" rel="noopener noreferrer" aria-label="Transaction ${short(txid)} on mempool.space (opens in a new tab)">${short(txid)}${ic("external")}</a>${copyBtn(txid, "transaction ID")}</span>`;
 const walletLink = (addr) => `<span class="addr"><a class="row-link mono" href="https://mempool.space/address/${esc(addr)}" target="_blank" rel="noopener noreferrer" aria-label="Wallet ${short(addr)} on mempool.space (opens in a new tab)">${short(addr)}</a>${copyBtn(addr, "address")}</span>`;
-const emptyState = (text, action = "") => `<div class="empty"><div class="ico">${ic("bird", 24)}</div><p>${text}</p>${action}</div>`;
+const emptyState = (text, action = "") => `<div class="empty"><div class="ico">${MARK(24)}</div><p>${text}</p>${action}</div>`;
 
 // ---------- toasts ----------
 function toast(text, kind = "ok") {
