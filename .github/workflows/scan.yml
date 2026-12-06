@@ -5,7 +5,9 @@ name: Scan Bitcoin
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # GitHub may run it a few minutes late at busy times
+    # Every 5 minutes, offset from the round minutes: GitHub's scheduler is
+    # busiest at :00/:05/:10..., and runs there are often delayed or skipped.
+    - cron: "3-58/5 * * * *"
   workflow_dispatch:          # lets you run it by hand from the Actions tab
 
 permissions:
