@@ -1,6 +1,6 @@
 {
  "startHeight": 978541,
- "scannedTo": 979092,
+ "scannedTo": 979094,
  "moves": [
   {
    "txid": "c123066c94dab16ce63f845ab05623b98543fa2a8882c013a6ee9c37e7813efb",
@@ -6777,11 +6777,55 @@
      "miningReward": true
     }
    ]
+  },
+  {
+   "txid": "4c1f7c4f1a2dcff0a5933e0d1356cc5f534dbcda61fe2279dd5a48dc8ccb7766",
+   "blockHeight": 979093,
+   "blockTime": 1796606535,
+   "btc": 50,
+   "coins": 1,
+   "miningRewards": 1,
+   "oldestHeight": 30656,
+   "oldestTime": 1261298990,
+   "sentTo": [
+    "v0_p2wsh"
+   ],
+   "wallets": [
+    {
+     "address": "1NVTcGUYSP6s4zH95ex86ctATzv8peV5mR",
+     "btc": 50,
+     "minedHeight": 30656,
+     "minedTime": 1261298990,
+     "miningReward": true
+    }
+   ]
+  },
+  {
+   "txid": "315217ac7396d3c18fbb9f0ab0b5eee13350921db7c9fd7330f5a6a807a446be",
+   "blockHeight": 979094,
+   "blockTime": 1796606630,
+   "btc": 50,
+   "coins": 1,
+   "miningRewards": 1,
+   "oldestHeight": 30870,
+   "oldestTime": 1261401352,
+   "sentTo": [
+    "v0_p2wsh"
+   ],
+   "wallets": [
+    {
+     "address": "1NVou7bbmdsdVLEphqZadmX2gbR3QCDPAz",
+     "btc": 50,
+     "minedHeight": 30870,
+     "minedTime": 1261401352,
+     "miningReward": true
+    }
+   ]
   }
  ],
- "tip": 979092,
+ "tip": 979094,
  "error": null,
- "updatedAt": 1796605240,
+ "updatedAt": 1796606744,
  "alertsUrl": null,
  "contract": null,
  "contractLink": null
