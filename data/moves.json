@@ -1,6 +1,6 @@
 {
  "startHeight": 978541,
- "scannedTo": 979332,
+ "scannedTo": 979333,
  "moves": [
   {
    "txid": "c123066c94dab16ce63f845ab05623b98543fa2a8882c013a6ee9c37e7813efb",
@@ -8275,9 +8275,9 @@
    ]
   }
  ],
- "tip": 979332,
+ "tip": 979333,
  "error": null,
- "updatedAt": 1796763323,
+ "updatedAt": 1796764530,
  "alertsUrl": null,
  "contract": null,
  "contractLink": null
