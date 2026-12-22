@@ -8959,8 +8959,8 @@
   }
  ],
  "tip": 981177,
- "error": null,
- "updatedAt": 1797945959,
+ "error": "fetch failed",
+ "updatedAt": 1797946879,
  "alertsUrl": null,
  "contract": null,
  "contractLink": null
